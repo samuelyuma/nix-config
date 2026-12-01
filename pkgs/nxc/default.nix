@@ -28,7 +28,7 @@ writeShellApplication {
       build              Build the configuration without activating
       check              Run formatting, lint, flake checks, and the system build
       fmt [args...]      Format the repository
-      outdated [input...] Preview package changes (defaults to nixpkgs and nixpkgs-go)
+      outdated [input...] Preview package changes (defaults to nixpkgs)
       update [input...]  Update flake inputs (all inputs when omitted)
       sync-skills        Update the personal agent-skills input
       search <query...>  Search nixpkgs packages
@@ -144,7 +144,7 @@ writeShellApplication {
         warn_untracked
         cd "$repo" || exit 1
         if [ "$#" -eq 0 ]; then
-          set -- nixpkgs nixpkgs-go
+          set -- nixpkgs
         fi
         temp_dir=$(cd "''${TMPDIR:-/tmp}" && pwd -P)
         preview_lock=$(mktemp "$temp_dir/nxc-outdated.XXXXXXXX")

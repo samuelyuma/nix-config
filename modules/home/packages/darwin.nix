@@ -31,7 +31,7 @@ in
     air
     bun
     dotnet-sdk_10
-    inputs.nixpkgs-go.legacyPackages.${host.system}.go_1_27
+    go_1_27
     golangci-lint
     gopls
     moon

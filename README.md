@@ -140,7 +140,7 @@ elsewhere, it uses `~/nix-config` by default. Set `NXC_REPO` to override either.
 | `nxc build` | Build without activating; writes `result`. |
 | `nxc check` | Run formatting, lint, flake checks, and the host build. |
 | `nxc fmt` | Format the repository. |
-| `nxc outdated` | Preview package changes from updating `nixpkgs` and `nixpkgs-go`. |
+| `nxc outdated` | Preview package changes from updating `nixpkgs`. |
 | `nxc update` | Update all flake inputs. |
 | `nxc sync-skills` | Update the personal agent-skills input. |
 | `nxc search ripgrep` | Search nixpkgs packages. |
