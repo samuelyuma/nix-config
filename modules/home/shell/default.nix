@@ -7,6 +7,8 @@
 }:
 
 let
+  cfg = config.modules.home.shell;
+
   omzPlugins = "${pkgs.oh-my-zsh}/share/oh-my-zsh/plugins";
 
   zinitInit = ''
@@ -34,156 +36,126 @@ let
       zinit load ${omzPlugins}/golang
     fi
   '';
-
-  # Kiri's first-launch setup skips profiles containing this marker. These
-  # profiles are Home Manager symlinks, so Kiri cannot write the marker itself.
-  # Prefer the app's CLI so Kiri recognizes it as the same installation.
-  kiriShellPath = ''
-    # Added by Kiri: its docker and kiri commands (kiri setup --uninstall removes this)
-    export PATH="$HOME/.kiri/bin:$PATH"
-  '';
 in
 
 {
-  home.sessionVariables = {
-    BAT_THEME = "base16";
-  }
-  // lib.optionalAttrs (host.profile == "darwin") {
-    # Global .NET tools are apphosts and do not find the SDK inside the Nix
-    # store on their own. Keep this in sync with dotnet-sdk_10 in
-    # modules/home/packages/darwin.nix.
-    DOTNET_ROOT = "${pkgs.dotnet-sdk_10}/share/dotnet";
+  imports =
+    lib.optionals (host.profile == "darwin") [ ./darwin.nix ]
+    ++ lib.optionals (host.profile == "linux") [ ./linux.nix ];
+
+  options.modules.home.shell.platformInit = lib.mkOption {
+    type = lib.types.lines;
+    default = "";
   };
 
-  home.sessionPath = [
-    "/etc/profiles/per-user/${host.username}/bin"
-    "/nix/var/nix/profiles/default/bin"
-  ]
-  ++ lib.optionals (host.profile == "darwin") [
-    "/run/current-system/sw/bin"
-    "${config.home.homeDirectory}/.dotnet/tools"
-    "/opt/homebrew/bin"
-    "/opt/homebrew/sbin"
-    "/usr/local/bin"
-    "/usr/bin"
-    "/bin"
-    "/usr/sbin"
-    "/sbin"
-  ]
-  ++ lib.optionals (host.profile == "linux") [
-    "${config.home.profileDirectory}/bin"
-    "${config.home.homeDirectory}/.nix-profile/bin"
-    "/usr/local/bin"
-    "/usr/local/sbin"
-    "/usr/bin"
-    "/bin"
-    "/usr/sbin"
-    "/sbin"
-  ]
-  ++ [ "${config.home.homeDirectory}/.local/bin" ];
+  config = {
+    home = lib.mkMerge [
+      {
+        sessionVariables.BAT_THEME = "base16";
 
-  programs = {
-    starship = {
-      enable = true;
-      enableZshIntegration = true;
-      settings = builtins.fromTOML (builtins.readFile ./starship.toml);
-    };
-
-    zsh = {
-      enable = true;
-      enableCompletion = true;
-      autosuggestion.enable = true;
-      syntaxHighlighting.enable = true;
-      profileExtra = lib.optionalString (host.profile == "darwin") kiriShellPath;
-
-      # macOS /etc/zshrc runs compinit before this file, so completion
-      # initialization would run twice. Skip the system copy on macOS.
-      envExtra = lib.optionalString (host.profile == "darwin") ''
-        export NOSYSZSHRC=1
-      '';
-
-      plugins = [
-        {
-          name = "zsh-completions";
-          src = pkgs.zsh-completions;
-          file = "share/zsh/site-functions";
-        }
-        {
-          name = "fzf-tab";
-          src = pkgs.zsh-fzf-tab;
-          file = "share/fzf-tab/fzf-tab.plugin.zsh";
-        }
-      ];
-
-      shellAliases = {
-        v = "nvim";
-        vi = "nvim";
-        cls = "clear";
-        ls = "eza --color=auto --icons";
-        l = "eza -l --icons";
-        la = "eza -la --icons";
-        lla = "eza -la --icons";
-        lt = "eza --tree --icons";
-        cat = "bat -p";
-        rcat = "/bin/cat";
-        grep = "grep --color=auto";
-        df = "df -h";
-        du = "du -h";
-        cp = "cp -iv";
-        mv = "mv -iv";
-        mkdir = "mkdir -pv";
-        cd = "z";
-        cdi = "zi";
-        path = "print -l $path";
-
-        zshconf = "nano ${host.dotfilesDirectory}/modules/home/shell/default.nix";
+        sessionPath = [
+          "/etc/profiles/per-user/${host.username}/bin"
+          "/nix/var/nix/profiles/default/bin"
+        ];
       }
-      // lib.optionalAttrs (host.profile == "darwin") {
-        ghosttyconf = "nano ${host.dotfilesDirectory}/modules/home/terminal/ghostty.conf";
+      {
+        sessionPath = lib.mkOrder 1200 [ "${config.home.homeDirectory}/.local/bin" ];
+      }
+    ];
+
+    programs = {
+      starship = {
+        enable = true;
+        enableZshIntegration = true;
+        settings = builtins.fromTOML (builtins.readFile ./starship.toml);
       };
 
-      initContent = lib.mkOrder 850 ''
-        # /etc/zshrc normally loads bashcompinit; keep it when that file is skipped.
-        autoload -Uz bashcompinit && bashcompinit
+      zsh = {
+        enable = true;
+        enableCompletion = true;
+        autosuggestion.enable = true;
+        syntaxHighlighting.enable = true;
 
-        ${lib.optionalString (host.profile == "darwin") kiriShellPath}
+        plugins = [
+          {
+            name = "zsh-completions";
+            src = pkgs.zsh-completions;
+            file = "share/zsh/site-functions";
+          }
+          {
+            name = "fzf-tab";
+            src = pkgs.zsh-fzf-tab;
+            file = "share/fzf-tab/fzf-tab.plugin.zsh";
+          }
+        ];
 
-        # Re-exec the login shell so the full zsh configuration is read again.
-        # Clear Home Manager's guards so session variables are refreshed too.
-        reload() {
-          unset __HM_SESS_VARS_SOURCED __HM_ZSH_SESS_VARS_SOURCED
-          exec zsh -l
-        }
+        shellAliases = {
+          v = "nvim";
+          vi = "nvim";
+          cls = "clear";
+          ls = "eza --color=auto --icons";
+          l = "eza -l --icons";
+          la = "eza -la --icons";
+          lla = "eza -la --icons";
+          lt = "eza --tree --icons";
+          cat = "bat -p";
+          rcat = "/bin/cat";
+          grep = "grep --color=auto";
+          df = "df -h";
+          du = "du -h";
+          cp = "cp -iv";
+          mv = "mv -iv";
+          mkdir = "mkdir -pv";
+          cd = "z";
+          cdi = "zi";
+          path = "print -l $path";
 
-        # Keep zoxide's `zi` binding; zinit runs with NO_ALIASES.
-        unalias zi 2>/dev/null || true
-        ${zinitInit}
-      '';
-    };
+          zshconf = "nano ${host.dotfilesDirectory}/modules/home/shell/default.nix";
+        };
 
-    atuin = {
-      enable = true;
-      enableZshIntegration = true;
-      settings.enter_accept = true;
-    };
+        initContent = lib.mkOrder 850 ''
+          # /etc/zshrc normally loads bashcompinit; keep it when that file is skipped.
+          autoload -Uz bashcompinit && bashcompinit
 
-    direnv = {
-      enable = true;
-      nix-direnv.enable = true;
-    };
+          ${cfg.platformInit}
 
-    fzf = {
-      enable = true;
-      enableZshIntegration = true;
-      defaultCommand = "fd --type f --hidden --follow --exclude .git";
-      fileWidget.command = config.programs.fzf.defaultCommand;
-      changeDirWidget.command = "fd --type d --hidden --follow --exclude .git";
-      historyWidget.command = "";
-    };
+          # Re-exec the login shell so the full zsh configuration is read again.
+          # Clear Home Manager's guards so session variables are refreshed too.
+          reload() {
+            unset __HM_SESS_VARS_SOURCED __HM_ZSH_SESS_VARS_SOURCED
+            exec zsh -l
+          }
 
-    zoxide = {
-      enable = true;
-      enableZshIntegration = true;
+          # Keep zoxide's `zi` binding; zinit runs with NO_ALIASES.
+          unalias zi 2>/dev/null || true
+          ${zinitInit}
+        '';
+      };
+
+      atuin = {
+        enable = true;
+        enableZshIntegration = true;
+        settings.enter_accept = true;
+      };
+
+      direnv = {
+        enable = true;
+        nix-direnv.enable = true;
+      };
+
+      fzf = {
+        enable = true;
+        enableZshIntegration = true;
+        defaultCommand = "fd --type f --hidden --follow --exclude .git";
+        fileWidget.command = config.programs.fzf.defaultCommand;
+        changeDirWidget.command = "fd --type d --hidden --follow --exclude .git";
+        historyWidget.command = "";
+      };
+
+      zoxide = {
+        enable = true;
+        enableZshIntegration = true;
+      };
     };
   };
 }
