@@ -77,20 +77,27 @@
       ...
     }:
     let
+      inherit (nixpkgs) lib;
+
       hosts = import ./flake/hosts.nix;
       inherit (hosts)
         darwin
         linux
         ;
 
-      darwinPkgs = nixpkgs.legacyPackages.${darwin.system};
-      linuxPkgs = nixpkgs.legacyPackages.${linux.system};
+      systems = [
+        darwin.system
+        linux.system
+      ];
+
+      pkgsFor = system: nixpkgs.legacyPackages.${system};
+      hostFor = system: if system == darwin.system then darwin else linux;
 
       localChecks = pkgs: host: import ./flake/git-hooks.nix { inherit inputs pkgs host; };
 
       activate = import ./flake/activate.nix {
         inherit inputs;
-        pkgs = darwinPkgs;
+        pkgs = pkgsFor darwin.system;
         host = darwin;
         inherit self;
       };
@@ -105,62 +112,75 @@
         opencode = pkgs.callPackage ./pkgs/opencode { };
         rtk = pkgs.callPackage ./pkgs/rtk.nix { src = inputs.rtk; };
       };
+
+      homeModules = [
+        nixvim.homeModules.nixvim
+        sops-nix.homeManagerModules.sops
+        agent-skills-nix.homeManagerModules.default
+      ];
+
+      forEachSystem = lib.genAttrs systems;
     in
     {
-      formatter = {
-        ${darwin.system} = darwinPkgs.nixfmt-tree;
-        ${linux.system} = linuxPkgs.nixfmt-tree;
-      };
+      formatter = forEachSystem (system: (pkgsFor system).nixfmt-tree);
 
-      packages = {
-        ${darwin.system} = (mkPackages darwin darwinPkgs) // {
+      packages = forEachSystem (
+        system:
+        let
+          pkgs = pkgsFor system;
+          host = hostFor system;
+        in
+        mkPackages host pkgs
+        // lib.optionalAttrs (host.profile == "darwin") {
           inherit activate;
-          anyscp = darwinPkgs.callPackage ./pkgs/anyscp { };
-          docker-credential-osxkeychain = darwinPkgs.callPackage ./pkgs/docker-credential-osxkeychain.nix { };
-          kiri = darwinPkgs.callPackage ./pkgs/kiri { };
-          monocode = darwinPkgs.callPackage ./pkgs/monocode { };
-        };
-        ${linux.system} = (mkPackages linux linuxPkgs) // {
-          home-manager = inputs.home-manager.packages.${linux.system}.home-manager;
-        };
-      };
+          anyscp = pkgs.callPackage ./pkgs/anyscp { };
+          docker-credential-osxkeychain = pkgs.callPackage ./pkgs/docker-credential-osxkeychain.nix { };
+          kiri = pkgs.callPackage ./pkgs/kiri { };
+          monocode = pkgs.callPackage ./pkgs/monocode { };
+        }
+        // lib.optionalAttrs (host.profile == "linux") {
+          home-manager = inputs.home-manager.packages.${system}.home-manager;
+        }
+      );
 
       apps.${darwin.system}.activate = {
         type = "app";
         program = "${activate}/bin/activate";
       };
 
-      checks = {
-        ${darwin.system} = {
-          darwin = self.darwinConfigurations.darwin.system;
-          hooks = localChecks darwinPkgs darwin;
-          sops-activation-order =
-            let
-              dag = import (home-manager.outPath + "/modules/lib/dag.nix") { inherit (darwinPkgs) lib; };
-              activation =
-                self.darwinConfigurations.darwin.config.home-manager.users.${darwin.username}.home.activation;
-              order = map (entry: entry.name) (dag.topoSort activation).result;
-              index = name: darwinPkgs.lib.lists.findFirstIndex (entry: entry == name) null order;
-            in
-            assert index "setupLaunchAgents" < index "sops-nix";
-            darwinPkgs.runCommand "sops-activation-order" { } "touch $out";
-        };
+      checks = forEachSystem (
+        system:
+        let
+          pkgs = pkgsFor system;
+          host = hostFor system;
+        in
+        if host.profile == "darwin" then
+          {
+            darwin = self.darwinConfigurations.darwin.system;
+            hooks = localChecks pkgs host;
+            sops-activation-order =
+              let
+                dag = import (home-manager.outPath + "/modules/lib/dag.nix") { inherit (pkgs) lib; };
+                activation =
+                  self.darwinConfigurations.darwin.config.home-manager.users.${darwin.username}.home.activation;
+                order = map (entry: entry.name) (dag.topoSort activation).result;
+                index = name: pkgs.lib.lists.findFirstIndex (entry: entry == name) null order;
+              in
+              assert index "setupLaunchAgents" < index "sops-nix";
+              pkgs.runCommand "sops-activation-order" { } "touch $out";
+          }
+        else
+          {
+            home-manager = self.homeConfigurations.linux.activationPackage;
+          }
+      );
 
-        ${linux.system} = {
-          home-manager = self.homeConfigurations.linux.activationPackage;
+      devShells = forEachSystem (system: {
+        default = import ./flake/devshell.nix {
+          pkgs = pkgsFor system;
+          localChecks = localChecks (pkgsFor system) (hostFor system);
         };
-      };
-
-      devShells = {
-        ${darwin.system}.default = import ./flake/devshell.nix {
-          pkgs = darwinPkgs;
-          localChecks = localChecks darwinPkgs darwin;
-        };
-        ${linux.system}.default = import ./flake/devshell.nix {
-          pkgs = linuxPkgs;
-          localChecks = localChecks linuxPkgs linux;
-        };
-      };
+      });
 
       darwinConfigurations.darwin = nix-darwin.lib.darwinSystem {
         inherit (darwin) system;
@@ -179,11 +199,7 @@
                 host = darwin;
                 inherit inputs;
               };
-              sharedModules = [
-                nixvim.homeModules.nixvim
-                sops-nix.homeManagerModules.sops
-                agent-skills-nix.homeManagerModules.default
-              ];
+              sharedModules = homeModules;
               useGlobalPkgs = true;
               useUserPackages = true;
               users.${darwin.username} = import ./modules/home;
@@ -193,17 +209,12 @@
       };
 
       homeConfigurations.linux = home-manager.lib.homeManagerConfiguration {
-        pkgs = linuxPkgs;
+        pkgs = pkgsFor linux.system;
         extraSpecialArgs = {
           host = linux;
           inherit inputs;
         };
-        modules = [
-          nixvim.homeModules.nixvim
-          sops-nix.homeManagerModules.sops
-          agent-skills-nix.homeManagerModules.default
-          ./hosts/linux
-        ];
+        modules = homeModules ++ [ ./hosts/linux ];
       };
     };
 }
