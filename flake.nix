@@ -34,6 +34,10 @@
       url = "github:vercel-labs/agent-browser";
       flake = false;
     };
+    ego-lite = {
+      url = "github:citrolabs/ego-lite";
+      flake = false;
+    };
     grill = {
       url = "github:mattpocock/skills";
       flake = false;
@@ -135,6 +139,7 @@
           inherit activate;
           anyscp = pkgs.callPackage ./pkgs/anyscp { };
           docker-credential-osxkeychain = pkgs.callPackage ./pkgs/docker-credential-osxkeychain.nix { };
+          ego-lite = pkgs.callPackage ./pkgs/ego-lite { };
           kiri = pkgs.callPackage ./pkgs/kiri { };
           monocode = pkgs.callPackage ./pkgs/monocode { };
         }

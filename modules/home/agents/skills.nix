@@ -28,6 +28,7 @@ in
         filter.maxDepth = 1;
       };
       agent-browser = fromInput "agent-browser" [ "agent-browser" ];
+      ego-lite = fromInput "ego-lite" [ "ego-browser" ];
       grill = fromInputAt "grill" "skills/productivity" [
         "grilling"
       ];

@@ -72,6 +72,8 @@ nix-config/
 │       └── vcs/
 │           └── git.nix
 ├── pkgs/
+│   ├── ego-lite/
+│   │   └── default.nix
 │   ├── nxc/
 │   │   ├── default.nix
 │   │   └── nxc.sh

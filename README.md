@@ -215,6 +215,8 @@ generation there instead of the nix-darwin system.
   `flake.lock`. `nxc apply` updates that input first, and `nxc sync-skills`
   updates it without applying. Set `NXC_SYNC_SKILLS=0` to skip the update.
 - Other skill sources and selections are listed in `skills.nix`.
+- The `ego-browser` skill comes from the pinned `ego-lite` input. Its macOS
+  app and CLI are packaged in `pkgs/ego-lite/default.nix`.
 - Repository maintenance skills live in `.agents/skills/`.
 
 ## Updating
@@ -242,6 +244,8 @@ generation there instead of the nix-darwin system.
 - The OpenCode CLI is pinned in `pkgs/opencode/default.nix`. Update its version
   and archive hash together, then activate. Its self-updater is disabled so Nix
   remains the version owner.
+- The Ego Lite app is pinned in `pkgs/ego-lite/default.nix`. Update the version,
+  DMG URL, and hash together, then activate instead of using its updater.
 
 ### Removing a Homebrew Cask
 
