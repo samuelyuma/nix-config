@@ -37,7 +37,8 @@ host build checks `darwinConfigurations.darwin.system`; on Linux, it checks
 
 - Instructions: repo rules in this file; personal defaults in
   `modules/home/agents/global-agents.md` (copied by `rtk.nix`).
-- Source files: `pkgs/nxc/default.nix` for `nxc`, `modules/shared/mcp-servers.nix`
+- Source files: `pkgs/nxc/default.nix` and `pkgs/nxc/nxc.sh` for `nxc`,
+  `modules/shared/mcp-servers.nix`
   for shared MCP server definitions, `modules/darwin/mcp.nix` for macOS MCP
   rendering, and `modules/home/agents/mcp.nix` for Linux MCP rendering. Codex
   reads `/etc/codex/config.toml` on macOS and `~/.codex/config.toml` on Linux.
