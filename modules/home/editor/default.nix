@@ -1,5 +1,10 @@
 { host, ... }:
 
+let
+  inherit (import ./lib.nix) mkMap raw;
+  palette = import ./palette.nix;
+in
+
 {
   imports = [
     ./languages.nix
@@ -27,64 +32,64 @@
 
     highlightOverride = {
       Comment = {
-        fg = "#9b9ea4";
+        fg = palette.muted;
         italic = true;
       };
-      Constant.fg = "#fce094";
-      String.fg = "#b3f6c0";
-      Character.fg = "#b3f6c0";
-      Number.fg = "#a6dbff";
-      Boolean.fg = "#fce094";
-      Float.fg = "#a6dbff";
-      Identifier.fg = "#e0e2ea";
-      Function.fg = "#a6dbff";
-      Statement.fg = "#ffcaff";
-      Operator.fg = "#ffcaff";
-      Type.fg = "#8cf8f7";
-      Special.fg = "#8cf8f7";
+      Constant.fg = palette.yellow;
+      String.fg = palette.green;
+      Character.fg = palette.green;
+      Number.fg = palette.blue;
+      Boolean.fg = palette.yellow;
+      Float.fg = palette.blue;
+      Identifier.fg = palette.foreground;
+      Function.fg = palette.blue;
+      Statement.fg = palette.pink;
+      Operator.fg = palette.pink;
+      Type.fg = palette.cyan;
+      Special.fg = palette.cyan;
       Underlined = {
-        fg = "#8cf8f7";
+        fg = palette.cyan;
         underline = true;
       };
       Error = {
-        fg = "#ffc0b9";
+        fg = palette.red;
         bold = true;
       };
       Todo = {
-        fg = "#14161b";
-        bg = "#fce094";
+        fg = palette.background;
+        bg = palette.yellow;
         bold = true;
       };
 
-      "@variable".fg = "#e0e2ea";
-      "@variable.nix".fg = "#a6dbff";
-      "@variable.builtin".fg = "#ffc0b9";
-      "@variable.parameter".fg = "#e0e2ea";
-      "@variable.member".fg = "#8cf8f7";
-      "@constant".fg = "#fce094";
-      "@constant.builtin".fg = "#fce094";
-      "@module".fg = "#8cf8f7";
-      "@string".fg = "#b3f6c0";
-      "@string.escape".fg = "#fce094";
-      "@boolean".fg = "#fce094";
-      "@number".fg = "#a6dbff";
-      "@number.float".fg = "#a6dbff";
-      "@function".fg = "#a6dbff";
-      "@function.builtin".fg = "#8cf8f7";
-      "@function.call".fg = "#a6dbff";
-      "@constructor".fg = "#8cf8f7";
-      "@keyword".fg = "#ffcaff";
-      "@keyword.function".fg = "#ffcaff";
-      "@keyword.operator".fg = "#ffcaff";
-      "@operator".fg = "#ffcaff";
-      "@type".fg = "#8cf8f7";
-      "@type.builtin".fg = "#8cf8f7";
-      "@property".fg = "#8cf8f7";
-      "@attribute".fg = "#fce094";
-      "@tag".fg = "#a6dbff";
-      "@tag.attribute".fg = "#fce094";
+      "@variable".fg = palette.foreground;
+      "@variable.nix".fg = palette.blue;
+      "@variable.builtin".fg = palette.red;
+      "@variable.parameter".fg = palette.foreground;
+      "@variable.member".fg = palette.cyan;
+      "@constant".fg = palette.yellow;
+      "@constant.builtin".fg = palette.yellow;
+      "@module".fg = palette.cyan;
+      "@string".fg = palette.green;
+      "@string.escape".fg = palette.yellow;
+      "@boolean".fg = palette.yellow;
+      "@number".fg = palette.blue;
+      "@number.float".fg = palette.blue;
+      "@function".fg = palette.blue;
+      "@function.builtin".fg = palette.cyan;
+      "@function.call".fg = palette.blue;
+      "@constructor".fg = palette.cyan;
+      "@keyword".fg = palette.pink;
+      "@keyword.function".fg = palette.pink;
+      "@keyword.operator".fg = palette.pink;
+      "@operator".fg = palette.pink;
+      "@type".fg = palette.cyan;
+      "@type.builtin".fg = palette.cyan;
+      "@property".fg = palette.cyan;
+      "@attribute".fg = palette.yellow;
+      "@tag".fg = palette.blue;
+      "@tag.attribute".fg = palette.yellow;
       "@markup.link" = {
-        fg = "#8cf8f7";
+        fg = palette.cyan;
         underline = true;
       };
     };
@@ -122,18 +127,10 @@
         border = "rounded";
         source = "if_many";
       };
-      underline.severity.min.__raw = "vim.diagnostic.severity.WARN";
+      underline.severity.min = raw "vim.diagnostic.severity.WARN";
       virtual_text = true;
       virtual_lines = false;
-      jump.on_jump.__raw = ''
-        function(_, bufnr)
-          vim.diagnostic.open_float({
-            bufnr = bufnr,
-            scope = "cursor",
-            focus = false,
-          })
-        end
-      '';
+      jump.on_jump = raw (builtins.readFile ./lua/diagnostic-jump.lua);
     };
 
     autoGroups.kickstart-highlight-yank.clear = true;
@@ -143,168 +140,47 @@
         event = "TextYankPost";
         group = "kickstart-highlight-yank";
         desc = "Highlight when yanking text";
-        callback.__raw = "function() vim.hl.on_yank() end";
+        callback = raw "function() vim.hl.on_yank() end";
       }
     ];
 
     keymaps = [
-      {
-        mode = "n";
-        key = "<Esc>";
-        action = "<cmd>nohlsearch<CR>";
-      }
-      {
-        mode = "n";
-        key = "<leader>q";
-        action.__raw = "vim.diagnostic.setloclist";
-        options.desc = "Open diagnostic quickfix list";
-      }
-      {
-        mode = "t";
-        key = "<Esc><Esc>";
-        action = "<C-\\><C-n>";
-        options.desc = "Exit terminal mode";
-      }
-      {
-        mode = "n";
-        key = "<C-h>";
-        action = "<C-w><C-h>";
-        options.desc = "Move focus to the left window";
-      }
-      {
-        mode = "n";
-        key = "<C-l>";
-        action = "<C-w><C-l>";
-        options.desc = "Move focus to the right window";
-      }
-      {
-        mode = "n";
-        key = "<C-j>";
-        action = "<C-w><C-j>";
-        options.desc = "Move focus to the lower window";
-      }
-      {
-        mode = "n";
-        key = "<C-k>";
-        action = "<C-w><C-k>";
-        options.desc = "Move focus to the upper window";
-      }
-      {
-        mode = "n";
-        key = "-";
-        action = "<cmd>Oil<CR>";
-        options.desc = "Open parent directory";
-      }
-      {
-        mode = "n";
-        key = "<leader>sh";
-        action.__raw = "require('telescope.builtin').help_tags";
-        options.desc = "Search help";
-      }
-      {
-        mode = "n";
-        key = "<leader>sk";
-        action.__raw = "require('telescope.builtin').keymaps";
-        options.desc = "Search keymaps";
-      }
-      {
-        mode = "n";
-        key = "<leader>sf";
-        action.__raw = "require('telescope.builtin').find_files";
-        options.desc = "Search files";
-      }
-      {
-        mode = "n";
-        key = "<leader>ss";
-        action.__raw = "require('telescope.builtin').builtin";
-        options.desc = "Search Telescope pickers";
-      }
-      {
-        mode = [
-          "n"
-          "v"
-        ];
-        key = "<leader>sw";
-        action.__raw = "require('telescope.builtin').grep_string";
-        options.desc = "Search current word";
-      }
-      {
-        mode = "n";
-        key = "<leader>sg";
-        action.__raw = "require('telescope.builtin').live_grep";
-        options.desc = "Search by grep";
-      }
-      {
-        mode = "n";
-        key = "<leader>sd";
-        action.__raw = "require('telescope.builtin').diagnostics";
-        options.desc = "Search diagnostics";
-      }
-      {
-        mode = "n";
-        key = "<leader>sr";
-        action.__raw = "require('telescope.builtin').resume";
-        options.desc = "Resume search";
-      }
-      {
-        mode = "n";
-        key = "<leader>s.";
-        action.__raw = "require('telescope.builtin').oldfiles";
-        options.desc = "Search recent files";
-      }
-      {
-        mode = "n";
-        key = "<leader>sc";
-        action.__raw = "require('telescope.builtin').commands";
-        options.desc = "Search commands";
-      }
-      {
-        mode = "n";
-        key = "<leader><leader>";
-        action.__raw = "require('telescope.builtin').buffers";
-        options.desc = "Find existing buffers";
-      }
-      {
-        mode = "n";
-        key = "<leader>/";
-        action.__raw = ''
-          function()
-            require("telescope.builtin").current_buffer_fuzzy_find(
-              require("telescope.themes").get_dropdown({
-                winblend = 10,
-                previewer = false,
-              })
-            )
-          end
-        '';
-        options.desc = "Search in current buffer";
-      }
-      {
-        mode = "n";
-        key = "<leader>s/";
-        action.__raw = ''
-          function()
-            require("telescope.builtin").live_grep({
-              grep_open_files = true,
-              prompt_title = "Live Grep in Open Files",
-            })
-          end
-        '';
-        options.desc = "Search in open files";
-      }
-      {
-        mode = "n";
-        key = "<leader>sn";
-        action.__raw = ''
-          function()
-            require("telescope.builtin").find_files({
-              cwd = "${host.dotfilesDirectory}/modules/home/editor",
-              follow = true,
-            })
-          end
-        '';
-        options.desc = "Search Neovim configuration";
-      }
+      (mkMap "n" "<Esc>" "<cmd>nohlsearch<CR>" null)
+      (mkMap "n" "<leader>q" (raw "vim.diagnostic.setloclist") "Open diagnostic quickfix list")
+      (mkMap "t" "<Esc><Esc>" "<C-\\><C-n>" "Exit terminal mode")
+      (mkMap "n" "<C-h>" "<C-w><C-h>" "Move focus to the left window")
+      (mkMap "n" "<C-l>" "<C-w><C-l>" "Move focus to the right window")
+      (mkMap "n" "<C-j>" "<C-w><C-j>" "Move focus to the lower window")
+      (mkMap "n" "<C-k>" "<C-w><C-k>" "Move focus to the upper window")
+      (mkMap "n" "-" "<cmd>Oil<CR>" "Open parent directory")
+      (mkMap "n" "<leader>sh" (raw "require('telescope.builtin').help_tags") "Search help")
+      (mkMap "n" "<leader>sk" (raw "require('telescope.builtin').keymaps") "Search keymaps")
+      (mkMap "n" "<leader>sf" (raw "require('telescope.builtin').find_files") "Search files")
+      (mkMap "n" "<leader>ss" (raw "require('telescope.builtin').builtin") "Search Telescope pickers")
+      (mkMap [
+        "n"
+        "v"
+      ] "<leader>sw" (raw "require('telescope.builtin').grep_string") "Search current word")
+      (mkMap "n" "<leader>sg" (raw "require('telescope.builtin').live_grep") "Search by grep")
+      (mkMap "n" "<leader>sd" (raw "require('telescope.builtin').diagnostics") "Search diagnostics")
+      (mkMap "n" "<leader>sr" (raw "require('telescope.builtin').resume") "Resume search")
+      (mkMap "n" "<leader>s." (raw "require('telescope.builtin').oldfiles") "Search recent files")
+      (mkMap "n" "<leader>sc" (raw "require('telescope.builtin').commands") "Search commands")
+      (mkMap "n" "<leader><leader>" (raw "require('telescope.builtin').buffers") "Find existing buffers")
+      (mkMap "n" "<leader>/" (raw (
+        builtins.readFile ./lua/search-current-buffer.lua
+      )) "Search in current buffer")
+      (mkMap "n" "<leader>s/" (raw (
+        builtins.readFile ./lua/search-open-files.lua
+      )) "Search in open files")
+      (mkMap "n" "<leader>sn" (raw ''
+        function()
+          require("telescope.builtin").find_files({
+            cwd = "${host.dotfilesDirectory}/modules/home/editor",
+            follow = true,
+          })
+        end
+      '') "Search Neovim configuration")
     ];
 
     plugins = {
@@ -401,10 +277,6 @@
 
     };
 
-    extraConfigLuaPost = ''
-      require("mini.statusline").section_location = function()
-        return "%2l:%-2v"
-      end
-    '';
+    extraConfigLuaPost = builtins.readFile ./lua/statusline.lua;
   };
 }
