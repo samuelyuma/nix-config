@@ -150,32 +150,10 @@
     }
   },
 
-  // Agent And Context Servers
+  // Agent
   "disable_ai": true,
-  "agent": {
-    "default_profile": "ask",
-    "threads_sidebar": {
-      "position": "right"
-    },
-    "dock": "right",
-    "default_model": {
-      "effort": "high",
-      "provider": "openai-subscribed",
-      "model": "gpt-6.1-sol",
-      "enable_thinking": true
-    },
-    "favorite_models": [],
-    "model_parameters": []
-  },
   "language_models": {
     "openai_compatible": {}
-  },
-  "context_servers": {
-    "github-activity-summarizer": {
-      "enabled": true,
-      "remote": false,
-      "settings": {}
-    }
   },
 
   // Application And Session

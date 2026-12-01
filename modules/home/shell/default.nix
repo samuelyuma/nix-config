@@ -119,7 +119,7 @@ in
         v = "nvim";
         vi = "nvim";
         cls = "clear";
-        ls = "eza --color=always --icons";
+        ls = "eza --color=auto --icons";
         l = "eza -l --icons";
         la = "eza -la --icons";
         lla = "eza -la --icons";
