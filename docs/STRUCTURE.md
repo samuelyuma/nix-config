@@ -39,7 +39,19 @@ nix-config/
 │       ├── editor/
 │       │   ├── default.nix
 │       │   ├── languages.nix
-│       │   └── testing.nix
+│       │   ├── lib.nix
+│       │   ├── lua/
+│       │   │   ├── diagnostic-jump.lua
+│       │   │   ├── format-buffer.lua
+│       │   │   ├── lsp-capabilities.lua
+│       │   │   ├── lsp-on-attach.lua
+│       │   │   ├── search-current-buffer.lua
+│       │   │   ├── search-open-files.lua
+│       │   │   └── statusline.lua
+│       │   ├── palette.nix
+│       │   ├── testing.nix
+│       │   ├── zed-settings.json
+│       │   └── zed.nix
 │       ├── nix/
 │       │   └── default.nix
 │       ├── packages/
@@ -50,7 +62,9 @@ nix-config/
 │       ├── security/
 │       │   └── default.nix
 │       ├── shell/
+│       │   ├── darwin.nix
 │       │   ├── default.nix
+│       │   ├── linux.nix
 │       │   └── starship.toml
 │       ├── terminal/
 │       │   ├── default.nix
@@ -59,7 +73,8 @@ nix-config/
 │           └── git.nix
 ├── pkgs/
 │   ├── nxc/
-│   │   └── default.nix
+│   │   ├── default.nix
+│   │   └── nxc.sh
 │   ├── opencode/
 │   │   └── default.nix
 │   ├── docker-credential-osxkeychain.nix
@@ -102,11 +117,11 @@ The `personal-skills` flake input pins that repository, and
 | `modules/shared/` | `mcp-servers.nix` | Shared MCP server definitions used by macOS and Linux. |
 | `modules/home/` | Domain modules | User environment managed by Home Manager. |
 | `modules/home/agents/` | OpenCode, RTK, skills, and Linux MCP rendering | Agent tooling, instruction sources, and MCP configurations. |
-| `modules/home/editor/` | Neovim/nixvim modules | Editor, languages, formatting, and tests. |
+| `modules/home/editor/` | Neovim/nixvim modules, Lua snippets, and the colour palette | Editor, languages, formatting, and tests. |
 | `modules/home/nix/` | `default.nix` | Installs the repository `nxc` CLI. |
 | `modules/home/packages/` | `common.nix`, `darwin.nix`, `linux.nix`, `default.nix` | User packages partitioned by platform. |
 | `modules/home/security/` | `default.nix` | sops-nix and age key configuration. |
-| `modules/home/shell/` | `default.nix`, `starship.toml` | zsh, Starship, Atuin, direnv, fzf, zoxide, and aliases. |
+| `modules/home/shell/` | `default.nix`, `darwin.nix`, `linux.nix`, `starship.toml` | Shared shell setup plus platform-specific zsh settings. |
 | `modules/home/terminal/` | `default.nix`, `ghostty.conf` | Ghostty terminal configuration. |
 | `modules/home/vcs/` | `git.nix` | Git settings and credential helper. |
 | `pkgs/` | Custom derivations | Packages exposed by the flake. |
@@ -129,8 +144,11 @@ The `personal-skills` flake input pins that repository, and
 | `modules/home/agents/opencode/default.nix` | OpenCode CLI configuration. |
 | `modules/home/agents/rtk.nix` | Renders global `AGENTS.md` files for OpenCode, Codex, and Antigravity. |
 | `modules/home/agents/skills.nix` | Skill sources and agent targets. |
-| `modules/home/editor/default.nix` | Nixvim core configuration. |
+| `modules/home/editor/default.nix` | Nixvim core configuration, keymaps, and highlights. |
 | `modules/home/editor/languages.nix` | LSP, completion, formatting, and Tree-sitter setup. |
+| `modules/home/editor/lib.nix` | Keymap helpers for string and Lua actions. |
+| `modules/home/editor/lua/` | Lua snippets loaded by the editor modules with `builtins.readFile`. |
+| `modules/home/editor/palette.nix` | Single source of nixvim highlight colours. |
 | `modules/home/editor/testing.nix` | Neotest adapters and test keymaps. |
 | `modules/home/nix/default.nix` | Installs `nxc` from the flake. |
 | `modules/home/packages/default.nix` | Platform-aware package loader; imports `common.nix` and platform packages. |
@@ -138,7 +156,9 @@ The `personal-skills` flake input pins that repository, and
 | `modules/home/packages/darwin.nix` | Packages specific to macOS (Go toolchain, Antigravity ACP override, etc.). |
 | `modules/home/packages/linux.nix` | Packages specific to Linux (Codex CLI). |
 | `modules/home/security/default.nix` | sops-nix, age key, and related packages. |
-| `modules/home/shell/default.nix` | zsh, Starship, Atuin, direnv, fzf, zoxide, and aliases. |
+| `modules/home/shell/default.nix` | Shared zsh, Starship, Atuin, direnv, fzf, zoxide, and aliases. |
+| `modules/home/shell/darwin.nix` | macOS-specific zsh settings, Kiri setup, Homebrew paths, and Ghostty alias. |
+| `modules/home/shell/linux.nix` | Linux-specific zsh paths. |
 | `modules/home/terminal/default.nix` | Installs the Ghostty configuration file. |
 | `modules/home/vcs/git.nix` | Git settings and the sops-backed credential helper. |
 
@@ -155,7 +175,8 @@ standalone Home Manager with `modules/home` directly.
 `modules/home/default.nix` imports each user domain, and each domain's
 `default.nix` imports its own submodules. `modules/home/packages/default.nix`
 imports `common.nix` plus either `darwin.nix` or `linux.nix` based on the
-configured host profile.
+configured host profile. `modules/home/shell/default.nix` does the same for its
+platform-specific `darwin.nix` and `linux.nix` modules.
 
 ## Where to Make Changes
 
@@ -164,6 +185,11 @@ configured host profile.
 | Add a shared user package | `modules/home/packages/common.nix` |
 | Add a macOS user package | `modules/home/packages/darwin.nix` |
 | Add a Linux user package | `modules/home/packages/linux.nix` |
+| Add a shared shell setting | `modules/home/shell/default.nix` |
+| Add a macOS shell setting | `modules/home/shell/darwin.nix` |
+| Add a Linux shell setting | `modules/home/shell/linux.nix` |
+| Change editor colours | `modules/home/editor/palette.nix` |
+| Add an editor Lua snippet | `modules/home/editor/lua/` and load it with `builtins.readFile` |
 | Add a Home Manager module | Create it under `modules/home/<domain>/` and import it from that domain's `default.nix`. |
 | Add a macOS system module | Create it under `modules/darwin/` and import it from `modules/darwin/default.nix`. |
 | Add a custom package | Create it under `pkgs/<name>/` and expose it in `flake.nix`. |
@@ -173,5 +199,5 @@ configured host profile.
 | Add a secret | Follow the sops workflow, then reference `config.sops.placeholder."<section>/<key>"`. |
 | Change host values | `flake/hosts.nix` |
 | Change Linux host settings | `hosts/linux/default.nix` |
-| Change CLI behavior | `pkgs/nxc/default.nix` |
+| Change CLI behavior | `pkgs/nxc/nxc.sh` (Nix wrapper in `pkgs/nxc/default.nix`) |
 | Update project docs | `README.md` or `docs/` |
