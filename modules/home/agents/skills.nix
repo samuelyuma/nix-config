@@ -30,7 +30,6 @@ in
       agent-browser = fromInput "agent-browser" [ "agent-browser" ];
       grill = fromInputAt "grill" "skills/productivity" [
         "grilling"
-        "writing-for-agents"
       ];
       matt-engineering = fromInputAt "grill" "skills/engineering" [
         "codebase-design"

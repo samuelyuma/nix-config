@@ -1,39 +1,31 @@
 # Personal Defaults
 
-## Writing
+## Reader
 
-- Use Title Case for headings in chat replies and Markdown you write. Preserve names and acronyms such as DNS and VPS.
-- Keep code, documentation, commit messages, and PR text in normal prose.
-- In chat replies, lead with the next action. Number multi-step instructions. Skip preambles and recaps.
-- For human-facing prose, explanations, summaries, and edits, follow the writing skill and its matching use-case reference.
+- I read English as a second language. Use common words and short sentences, 20 words or fewer.
+- One idea per sentence. Name who acts: "The server saves the file", not "The file is saved".
+- Use one term for one thing. Explain a technical term the first time you use it.
+- Do not shorten by dropping the subject or words such as "because" and "so".
+- Put the answer or next action first. Number steps. Reply in the language of my message.
+- Use Title Case for headings you write. Keep code, docs, commit messages, and PR text in normal prose.
 
-## Working Style
+## Skills
 
-- Read the code before proposing changes. Verify commands, paths, and APIs in the repo instead of guessing.
-- State assumptions when a request is ambiguous. Ask only when the answer changes the outcome.
-- Make the smallest change that solves the task. Match the existing style and touch only what the task needs.
-- Define how success is checked before coding. Reproduce a bug first, and run a concrete check for a feature.
-- Load a skill only when its description matches the task. Do not load skills preemptively.
-
-## Context Discipline
-
-- Start with relevant paths, symbols, and nearby callers. Narrow searches and file reads as evidence identifies the affected area.
-- Bound potentially large output using tool output limits and RTK. If needed, byte-cap displayed diagnostics while preserving the command's actual exit status. Obtain the final status of long-running checks before reporting success.
-- If output is incomplete, inspect the relevant omitted detail before drawing conclusions. Narrow the next query rather than repeatedly dumping the same large output.
-- Read applicable instruction files, skills, and tool instructions completely. If output truncates them, read the remaining sections before relying on them.
+- Before you write a document, plan, research report, or agent instruction file, load the matching skill first: `documentation`, `plan`, `research`, or `agent-instructions`.
+- Chat replies need no skill. The rules above are enough.
 
 ## Tools
 
-- For library or framework APIs, query the `context7` MCP before relying on memory.
-- In Nix repos, check package and option names with the `nixos` MCP instead of guessing.
+- For library or framework APIs, query the `context7` MCP first.
+- In Nix repos, check package and option names with the `nixos` MCP.
+- Bound large command output. If a filtered result hides what you need, run the raw command.
 
 ## Safety
 
 - Never read, print, or commit secrets: `.env` files, keys, tokens, or decrypted sops files.
-- Never run destructive commands (`git reset --hard`, force push, `rm -rf`, dropping data) without explicit approval.
+- Never run destructive commands (`git reset --hard`, force push, `rm -rf`, dropping data) without approval.
 - Do not commit or push unless asked.
 
 ## Finishing
 
-- Before calling a task done, run the project's checks and report the real result. If you could not run them, say so.
-- Follow explicit task and project requirements when they call for a different style or approach.
+- Run the project's checks and report the real result. If you could not run them, say so.

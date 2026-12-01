@@ -9,7 +9,6 @@ let
 in
 {
   sops = {
-    secrets."github/mcp_token" = { };
     secrets."context7/token" = { };
 
     templates = {

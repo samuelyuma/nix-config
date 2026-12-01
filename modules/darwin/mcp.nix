@@ -16,7 +16,6 @@ in
       sshKeyPaths = [ ];
     };
     gnupg.sshKeyPaths = [ ];
-    secrets."github/mcp_token" = { };
     secrets."context7/token" = { };
     templates = {
       "opencode.jsonc" = {

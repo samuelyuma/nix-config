@@ -1,14 +1,6 @@
 { config, pkgs }:
 let
   servers = {
-    github = {
-      url = "https://api.githubcopilot.com/mcp";
-      headers = {
-        Authorization = "Bearer ${config.sops.placeholder."github/mcp_token"}";
-        X-MCP-Toolsets = "repos,issues,pull_requests,actions";
-        X-MCP-Readonly = "true";
-      };
-    };
     nixos = {
       command = "${pkgs.mcp-nixos}/bin/mcp-nixos";
       args = [ ];
@@ -72,13 +64,13 @@ in
   codexConfig = {
     approval_policy = "never";
     model = "gpt-6.2-sol";
-    model_reasoning_effort = "low";
+    model_reasoning_effort = "medium";
     sandbox_mode = "danger-full-access";
     service_tier = "default";
     mcp_servers = codexServers;
     agents = {
       enabled = true;
-      max_concurrent_threads_per_session = 1000;
+      max_concurrent_threads_per_session = if pkgs.stdenv.isLinux then 2 else 8;
       default_subagent_model = "gpt-6.1-terra";
       default_subagent_reasoning_effort = "high";
     };
