@@ -94,7 +94,12 @@
         linux.system
       ];
 
-      pkgsFor = system: nixpkgs.legacyPackages.${system};
+      pkgsFor =
+        system:
+        import nixpkgs {
+          inherit system;
+          config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "rex" ];
+        };
       hostFor = system: if system == darwin.system then darwin else linux;
 
       localChecks = pkgs: host: import ./flake/git-hooks.nix { inherit inputs pkgs host; };
@@ -138,10 +143,14 @@
         // lib.optionalAttrs (host.profile == "darwin") {
           inherit activate;
           anyscp = pkgs.callPackage ./pkgs/anyscp { };
+          dbdelve = pkgs.callPackage ./pkgs/dbdelve { };
           docker-credential-osxkeychain = pkgs.callPackage ./pkgs/docker-credential-osxkeychain.nix { };
           ego-lite = pkgs.callPackage ./pkgs/ego-lite { };
           kiri = pkgs.callPackage ./pkgs/kiri { };
+          leaf = pkgs.callPackage ./pkgs/leaf { };
           monocode = pkgs.callPackage ./pkgs/monocode { };
+          rex = pkgs.callPackage ./pkgs/rex { };
+          synara = pkgs.callPackage ./pkgs/synara { };
         }
         // lib.optionalAttrs (host.profile == "linux") {
           home-manager = inputs.home-manager.packages.${system}.home-manager;

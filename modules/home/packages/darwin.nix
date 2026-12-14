@@ -6,7 +6,10 @@
   ...
 }:
 let
-  inherit (inputs.self.packages.${host.system}) docker-credential-osxkeychain;
+  inherit (inputs.self.packages.${host.system})
+    docker-credential-osxkeychain
+    leaf
+    ;
 
   antigravity-acp = pkgs.antigravity-acp.overrideAttrs (
     finalAttrs: _: {
@@ -44,5 +47,8 @@ in
     docker-credential-osxkeychain
     mactop
     mole-cleaner
+
+    # Terminal document reader and Rex plugin
+    leaf
   ];
 }

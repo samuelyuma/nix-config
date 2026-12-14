@@ -10,6 +10,7 @@
     builtins.elem (lib.getName pkg) [
       "antigravity-acp"
       "antigravity-cli"
+      "rex"
     ];
   system.primaryUser = host.username;
   system.stateVersion = 6;
