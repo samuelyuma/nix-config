@@ -1,6 +1,7 @@
 {
   config,
   host,
+  lib,
   pkgs,
   ...
 }:
@@ -17,25 +18,12 @@ in
     };
     gnupg.sshKeyPaths = [ ];
     secrets."context7/token" = { };
-    templates = {
-      "opencode.jsonc" = {
-        path = "${homeConfig.xdg.configHome}/opencode/opencode.jsonc";
-        owner = host.username;
-        mode = "0400";
-        content = builtins.toJSON mcp.opencodeConfig;
-      };
-      "codex-config.toml" = {
-        path = "/etc/codex/config.toml";
-        owner = host.username;
-        mode = "0400";
-        file = (pkgs.formats.toml { }).generate "codex-config.toml" mcp.codexConfig;
-      };
-      "antigravity-mcp.json" = {
-        path = "${host.homeDirectory}/.gemini/config/mcp_config.json";
-        owner = host.username;
-        mode = "0400";
-        content = builtins.toJSON mcp.antigravityConfig;
-      };
-    };
+    secrets."stitch/api-key" = { };
+    templates = lib.mapAttrs (_: template: template // { owner = host.username; }) (
+      mcp.mkTemplates {
+        xdgConfigHome = homeConfig.xdg.configHome;
+        inherit (host) homeDirectory;
+      }
+    );
   };
 }

@@ -15,6 +15,12 @@ let
         Authorization = "Bearer ${config.sops.placeholder."context7/token"}";
       };
     };
+    stitch = {
+      url = "https://stitch.googleapis.com/mcp";
+      headers = {
+        "X-Goog-Api-Key" = config.sops.placeholder."stitch/api-key";
+      };
+    };
   };
 
   codexServers = builtins.mapAttrs (
@@ -25,7 +31,7 @@ let
         http_headers = server.headers or { };
       }
     else
-      removeAttrs server [ "codex" ] // (server.codex or { })
+      server
   ) servers;
 
   antigravityServers = builtins.mapAttrs (
@@ -36,7 +42,7 @@ let
         headers = server.headers or { };
       }
     else
-      removeAttrs server [ "codex" ]
+      server
   ) servers;
 
   opencodeServers = builtins.mapAttrs (
@@ -55,11 +61,7 @@ let
         command = [ server.command ] ++ (server.args or [ ]);
         disabled = false;
       }
-      // pkgs.lib.optionalAttrs (server ? env) { environment = server.env; }
   ) servers;
-in
-{
-  inherit servers;
 
   codexConfig = {
     approval_policy = "never";
@@ -70,7 +72,7 @@ in
     mcp_servers = codexServers;
     agents = {
       enabled = true;
-      max_concurrent_threads_per_session = if pkgs.stdenv.isLinux then 2 else 8;
+      max_concurrent_threads_per_session = if pkgs.stdenv.hostPlatform.isLinux then 2 else 8;
       default_subagent_model = "gpt-6.1-terra";
       default_subagent_reasoning_effort = "high";
     };
@@ -85,4 +87,34 @@ in
     plugins = [ ];
     mcp.servers = opencodeServers;
   };
+
+  # sops-nix templates for the generated MCP configuration files. Callers add
+  # owner and other activation-specific fields.
+  mkTemplates =
+    { xdgConfigHome, homeDirectory }:
+    {
+      "opencode.jsonc" = {
+        path = "${xdgConfigHome}/opencode/opencode.jsonc";
+        mode = "0400";
+        content = builtins.toJSON opencodeConfig;
+      };
+      "codex-config.toml" = {
+        path = "${homeDirectory}/.codex/config.toml";
+        mode = "0400";
+        file = (pkgs.formats.toml { }).generate "codex-config.toml" codexConfig;
+      };
+      "antigravity-mcp.json" = {
+        path = "${homeDirectory}/.gemini/config/mcp_config.json";
+        mode = "0400";
+        content = builtins.toJSON antigravityConfig;
+      };
+    };
+in
+{
+  inherit
+    antigravityConfig
+    codexConfig
+    mkTemplates
+    opencodeConfig
+    ;
 }
