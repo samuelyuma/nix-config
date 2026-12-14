@@ -46,7 +46,6 @@ in
     rtk
     typst
     uv
-    repomix
 
     # Containers and migrations
     docker
