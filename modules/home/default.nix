@@ -11,7 +11,6 @@
     ./vcs/git.nix
   ]
   ++ lib.optionals (host.profile == "darwin") [
-    ./editor/zed.nix
     ./terminal
   ];
 

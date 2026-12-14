@@ -35,7 +35,6 @@
       "obsidian"
       "opencode-desktop"
       "yetanotherbrowser/tap/yab"
-      "zed"
       "zoom"
     ];
   };
