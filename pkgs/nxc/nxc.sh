@@ -85,7 +85,7 @@ host_build_target() {
   if [ "$is_linux" -eq 1 ]; then
     printf '.#homeConfigurations.%s.activationPackage\n' "$host_name"
   else
-    printf '.#darwinConfigurations.darwin.system\n'
+    printf '.#darwinConfigurations.%s.system\n' "$host_name"
   fi
 }
 
@@ -105,7 +105,7 @@ case "$command" in
     if [ "$is_linux" -eq 1 ]; then
       exec nh home build "$repo" -c "$host_name" -o result
     fi
-    exec nh darwin build . -H darwin -o result
+    exec nh darwin build . -H "$host_name" -o result
     ;;
   check)
     warn_untracked
@@ -207,7 +207,7 @@ case "$command" in
   rollback)
     cd "$repo" || exit 1
     if [ "$is_linux" -eq 1 ]; then
-      exec home-manager generations
+      exec home-manager switch --rollback
     fi
     exec sudo darwin-rebuild --rollback
     ;;
