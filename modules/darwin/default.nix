@@ -22,18 +22,15 @@
 
     casks = [
       "athas"
-      "chatgpt"
       "codex"
       "dbx"
       "discord"
       "dockdoor"
       "figma"
       "google-chrome"
-      "google-gemini"
       "mos"
       "macs-fan-control"
       "obsidian"
-      "opencode-desktop"
       "yetanotherbrowser/tap/yab"
       "zoom"
     ];
