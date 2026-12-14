@@ -11,6 +11,4 @@
     "/usr/sbin"
     "/sbin"
   ];
-
-  programs.zsh.envExtra = "";
 }
