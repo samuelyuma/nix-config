@@ -148,7 +148,6 @@
           ego-lite = pkgs.callPackage ./pkgs/ego-lite { };
           kiri = pkgs.callPackage ./pkgs/kiri { };
           leaf = pkgs.callPackage ./pkgs/leaf { };
-          monocode = pkgs.callPackage ./pkgs/monocode { };
           rex = pkgs.callPackage ./pkgs/rex { };
           synara = pkgs.callPackage ./pkgs/synara { };
         }
