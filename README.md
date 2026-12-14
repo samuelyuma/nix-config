@@ -54,10 +54,10 @@ nix-config/
 │       ├── agents/      # agents, skills, RTK, and Linux MCP rendering
 │       ├── editor/      # Neovim and language tooling
 │       ├── nix/         # nxc installation
-│       ├── packages/    # common, macOS, and Linux user packages
+│       ├── packages/    # common and macOS user packages
 │       ├── security/    # sops and age setup
 │       ├── shell/       # zsh, starship, direnv, and CLI tools
-│       ├── terminal/    # Ghostty configuration (macOS)
+│       ├── terminal/    # Rex configuration (macOS)
 │       └── vcs/         # Git and credentials
 ├── pkgs/                # custom packages (nxc, OpenCode, RTK, ...)
 ├── secrets/             # sops-encrypted secrets
@@ -172,14 +172,15 @@ Details:
 - `nxc try ripgrep --command rg --version` runs one command instead of opening
   a shell.
 - `nxc edit` accepts `flake`, `hosts`, `packages`, `packages-common`,
-  `packages-darwin`, `packages-linux`, `shell`, `nix`, `mcp`, `darwin`, `linux`,
-  or `readme`; other values are paths relative to the repository. With no
-  target, it opens the repository root. The editor comes from `VISUAL`, then
-  `EDITOR`, then `nvim`.
-- `nxc rollback` uses `sudo darwin-rebuild` on the Mac and `home-manager
-  rollback` on Linux. Set `NXC_REPO` to override the repository path.
-- Add permanent packages with `nxc edit packages-common`, `packages-darwin`, or
-  `packages-linux`; use `nxc try` for temporary tools.
+  `packages-darwin`, `shell`, `nix`, `mcp`, `darwin`, `linux`, or `readme`;
+  other values are paths relative to the repository. With no target, it opens
+  the repository root. The editor comes from `VISUAL`, then `EDITOR`, then
+  `nvim`.
+- `nxc rollback` uses `sudo darwin-rebuild --rollback` on the Mac and
+  `home-manager switch --rollback` on Linux. Set `NXC_REPO` to override the
+  repository path.
+- Add permanent packages with `nxc edit packages-common` or
+  `packages-darwin`; use `nxc try` for temporary tools.
 
 ## Daily Workflow
 
@@ -246,6 +247,18 @@ generation there instead of the nix-darwin system.
   remains the version owner.
 - The Ego Lite app is pinned in `pkgs/ego-lite/default.nix`. Update the version,
   DMG URL, and hash together, then activate instead of using its updater.
+- The DBDelve app is pinned in `pkgs/dbdelve/default.nix`. Its DMG uses APFS,
+  so the package extracts it with `7zz`. Update the version, DMG URL, and hash
+  together, then activate instead of using its updater.
+- The Synara app is pinned in `pkgs/synara/default.nix`. Update the version,
+  DMG URL, and hash together, then activate instead of using its updater.
+- The Rex app is pinned in `pkgs/rex/default.nix`. Update the version, DMG URL,
+  and hash together, then activate instead of using its updater. The app is
+  unfree, so the host allows its license by name.
+- The Leaf CLI is pinned in `pkgs/leaf/default.nix`. Update the version and
+  tarball hash together, then activate instead of using `leaf upgrade`.
+- Home Manager registers Leaf with Rex during activation, so Leaf actions
+  appear in Rex's command palette.
 
 ### Removing a Homebrew Cask
 

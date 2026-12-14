@@ -49,16 +49,13 @@ nix-config/
 │       │   │   ├── search-open-files.lua
 │       │   │   └── statusline.lua
 │       │   ├── palette.nix
-│       │   ├── testing.nix
-│       │   ├── zed-settings.json
-│       │   └── zed.nix
+│       │   └── testing.nix
 │       ├── nix/
 │       │   └── default.nix
 │       ├── packages/
 │       │   ├── common.nix
 │       │   ├── darwin.nix
-│       │   ├── default.nix
-│       │   └── linux.nix
+│       │   └── default.nix
 │       ├── security/
 │       │   └── default.nix
 │       ├── shell/
@@ -68,16 +65,28 @@ nix-config/
 │       │   └── starship.toml
 │       ├── terminal/
 │       │   ├── default.nix
-│       │   └── ghostty.conf
+│       │   └── rex.nix
 │       └── vcs/
 │           └── git.nix
 ├── pkgs/
+│   ├── anyscp/
+│   │   └── default.nix
+│   ├── dbdelve/
+│   │   └── default.nix
 │   ├── ego-lite/
+│   │   └── default.nix
+│   ├── kiri/
+│   │   └── default.nix
+│   ├── leaf/
 │   │   └── default.nix
 │   ├── nxc/
 │   │   ├── default.nix
 │   │   └── nxc.sh
 │   ├── opencode/
+│   │   └── default.nix
+│   ├── rex/
+│   │   └── default.nix
+│   ├── synara/
 │   │   └── default.nix
 │   ├── docker-credential-osxkeychain.nix
 │   └── rtk.nix
@@ -121,10 +130,10 @@ The `personal-skills` flake input pins that repository, and
 | `modules/home/agents/` | OpenCode, RTK, skills, and Linux MCP rendering | Agent tooling, instruction sources, and MCP configurations. |
 | `modules/home/editor/` | Neovim/nixvim modules, Lua snippets, and the colour palette | Editor, languages, formatting, and tests. |
 | `modules/home/nix/` | `default.nix` | Installs the repository `nxc` CLI. |
-| `modules/home/packages/` | `common.nix`, `darwin.nix`, `linux.nix`, `default.nix` | User packages partitioned by platform. |
+| `modules/home/packages/` | `common.nix`, `darwin.nix`, `default.nix` | User packages partitioned by platform. |
 | `modules/home/security/` | `default.nix` | sops-nix and age key configuration. |
 | `modules/home/shell/` | `default.nix`, `darwin.nix`, `linux.nix`, `starship.toml` | Shared shell setup plus platform-specific zsh settings. |
-| `modules/home/terminal/` | `default.nix`, `ghostty.conf` | Ghostty terminal configuration. |
+| `modules/home/terminal/` | `default.nix`, `rex.nix` | Rex configuration and its Leaf plugin. |
 | `modules/home/vcs/` | `git.nix` | Git settings and credential helper. |
 | `pkgs/` | Custom derivations | Packages exposed by the flake. |
 | `secrets/` | `secrets.yaml` | sops-encrypted secrets; never commit plaintext. |
@@ -153,15 +162,15 @@ The `personal-skills` flake input pins that repository, and
 | `modules/home/editor/palette.nix` | Single source of nixvim highlight colours. |
 | `modules/home/editor/testing.nix` | Neotest adapters and test keymaps. |
 | `modules/home/nix/default.nix` | Installs `nxc` from the flake. |
-| `modules/home/packages/default.nix` | Platform-aware package loader; imports `common.nix` and platform packages. |
+| `modules/home/packages/default.nix` | Platform-aware package loader; imports `common.nix` and `darwin.nix`. |
 | `modules/home/packages/common.nix` | Packages common to both macOS and Linux. |
-| `modules/home/packages/darwin.nix` | Packages specific to macOS (Go toolchain, Antigravity ACP override, etc.). |
-| `modules/home/packages/linux.nix` | Packages specific to Linux (Codex CLI). |
+| `modules/home/packages/darwin.nix` | Packages specific to macOS (Go toolchain, Antigravity CLI, etc.). |
 | `modules/home/security/default.nix` | sops-nix, age key, and related packages. |
 | `modules/home/shell/default.nix` | Shared zsh, Starship, Atuin, direnv, fzf, zoxide, and aliases. |
-| `modules/home/shell/darwin.nix` | macOS-specific zsh settings, Kiri setup, Homebrew paths, and Ghostty alias. |
+| `modules/home/shell/darwin.nix` | macOS-specific zsh settings, Kiri setup, and Homebrew paths. |
 | `modules/home/shell/linux.nix` | Linux-specific zsh paths. |
-| `modules/home/terminal/default.nix` | Installs the Ghostty configuration file. |
+| `modules/home/terminal/default.nix` | Imports the Rex module. |
+| `modules/home/terminal/rex.nix` | Registers the Leaf plugin with Rex and keeps its Leaf path stable. |
 | `modules/home/vcs/git.nix` | Git settings and the sops-backed credential helper. |
 
 ## How Modules Are Wired
@@ -176,9 +185,8 @@ standalone Home Manager with `modules/home` directly.
 
 `modules/home/default.nix` imports each user domain, and each domain's
 `default.nix` imports its own submodules. `modules/home/packages/default.nix`
-imports `common.nix` plus either `darwin.nix` or `linux.nix` based on the
-configured host profile. `modules/home/shell/default.nix` does the same for its
-platform-specific `darwin.nix` and `linux.nix` modules.
+imports `common.nix` and, on macOS, `darwin.nix`. `modules/home/shell/default.nix`
+does the same for its platform-specific `darwin.nix` and `linux.nix` modules.
 
 ## Where to Make Changes
 
@@ -186,7 +194,6 @@ platform-specific `darwin.nix` and `linux.nix` modules.
 | --- | --- |
 | Add a shared user package | `modules/home/packages/common.nix` |
 | Add a macOS user package | `modules/home/packages/darwin.nix` |
-| Add a Linux user package | `modules/home/packages/linux.nix` |
 | Add a shared shell setting | `modules/home/shell/default.nix` |
 | Add a macOS shell setting | `modules/home/shell/darwin.nix` |
 | Add a Linux shell setting | `modules/home/shell/linux.nix` |
