@@ -19,27 +19,23 @@
     enable = true;
     onActivation.cleanup = "uninstall";
 
+    taps = [ "yetanotherbrowser/tap" ];
+
     casks = [
+      "athas"
       "chatgpt"
       "codex"
       "dbx"
       "discord"
       "dockdoor"
       "figma"
-      "ghostty"
       "google-chrome"
       "google-gemini"
-      "helium-browser"
       "mos"
       "macs-fan-control"
-      "markdown-preview"
       "obsidian"
       "opencode-desktop"
-      "spotify"
-      "steam"
-      "telegram"
-      "the-unarchiver"
-      "whatsapp"
+      "yetanotherbrowser/tap/yab"
       "zed"
       "zoom"
     ];
