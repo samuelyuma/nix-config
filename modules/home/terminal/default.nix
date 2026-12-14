@@ -1,5 +1,3 @@
-_:
-
 {
-  home.file."Library/Application Support/com.mitchellh.ghostty/config".source = ./ghostty.conf;
+  imports = [ ./rex.nix ];
 }

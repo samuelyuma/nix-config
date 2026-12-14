@@ -1,6 +1,5 @@
 {
   config,
-  host,
   lib,
   pkgs,
   ...
@@ -45,7 +44,5 @@ in
     envExtra = ''
       export NOSYSZSHRC=1
     '';
-
-    shellAliases.ghosttyconf = "nano ${host.dotfilesDirectory}/modules/home/terminal/ghostty.conf";
   };
 }
