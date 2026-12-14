@@ -9,7 +9,7 @@ in
     profile = "darwin";
     inherit username;
     homeDirectory = darwinHome;
-    dotfilesDirectory = "${darwinHome}/Code/nix-config";
+    dotfilesDirectory = "${darwinHome}/nix-config";
     system = "aarch64-darwin";
     githubGitCredentials = true;
   };
