@@ -31,6 +31,7 @@ in
     tree
 
     # Terminal applications
+    codex
     lazydocker
     opencode
 

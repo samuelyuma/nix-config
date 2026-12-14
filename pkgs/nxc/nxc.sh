@@ -232,9 +232,6 @@ case "$command" in
       packages-darwin)
         path="$repo/modules/home/packages/darwin.nix"
         ;;
-      packages-linux)
-        path="$repo/modules/home/packages/linux.nix"
-        ;;
       shell)
         path="$repo/modules/home/shell/default.nix"
         ;;

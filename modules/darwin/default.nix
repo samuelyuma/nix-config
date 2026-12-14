@@ -22,7 +22,6 @@
 
     casks = [
       "athas"
-      "codex"
       "dbx"
       "discord"
       "dockdoor"
