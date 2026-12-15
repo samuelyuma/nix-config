@@ -1,3 +1,6 @@
 {
-  imports = [ ./rex.nix ];
+  imports = [
+    ./herdr.nix
+    ./rex.nix
+  ];
 }

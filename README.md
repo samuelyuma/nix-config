@@ -57,7 +57,7 @@ nix-config/
 │       ├── packages/    # common and macOS user packages
 │       ├── security/    # sops and age setup
 │       ├── shell/       # zsh, starship, direnv, and CLI tools
-│       ├── terminal/    # Rex configuration (macOS)
+│       ├── terminal/    # Herdr and Rex configuration (macOS)
 │       └── vcs/         # Git and credentials
 ├── pkgs/                # custom packages (nxc, OpenCode, RTK, ...)
 ├── secrets/             # sops-encrypted secrets
@@ -346,6 +346,9 @@ When migrating from the previous MCP merger:
 - Remove any separate definitions for the same managed server names (`github`,
   `nixos`, `sequential-thinking`, and `context7`).
 - Remove obsolete `playwright` entries.
+- On macOS, if `~/.codex/config.toml` is still a symlink to
+  `/run/secrets/rendered/codex-config.toml`, remove it once. Codex writes
+  project and hook trust to that file, so it must stay writable.
 - User-level entries override system defaults; other Codex settings can remain
   in that file.
 

@@ -65,6 +65,7 @@ nix-config/
 │       │   └── starship.toml
 │       ├── terminal/
 │       │   ├── default.nix
+│       │   ├── herdr.nix
 │       │   └── rex.nix
 │       └── vcs/
 │           └── git.nix
@@ -133,7 +134,7 @@ The `personal-skills` flake input pins that repository, and
 | `modules/home/packages/` | `common.nix`, `darwin.nix`, `default.nix` | User packages partitioned by platform. |
 | `modules/home/security/` | `default.nix` | sops-nix and age key configuration. |
 | `modules/home/shell/` | `default.nix`, `darwin.nix`, `linux.nix`, `starship.toml` | Shared shell setup plus platform-specific zsh settings. |
-| `modules/home/terminal/` | `default.nix`, `rex.nix` | Rex configuration and its Leaf plugin. |
+| `modules/home/terminal/` | `default.nix`, `herdr.nix`, `rex.nix` | Herdr terminal setup plus Rex configuration and its Leaf plugin. |
 | `modules/home/vcs/` | `git.nix` | Git settings and credential helper. |
 | `pkgs/` | Custom derivations | Packages exposed by the flake. |
 | `secrets/` | `secrets.yaml` | sops-encrypted secrets; never commit plaintext. |
@@ -169,7 +170,8 @@ The `personal-skills` flake input pins that repository, and
 | `modules/home/shell/default.nix` | Shared zsh, Starship, Atuin, direnv, fzf, zoxide, and aliases. |
 | `modules/home/shell/darwin.nix` | macOS-specific zsh settings, Kiri setup, and Homebrew paths. |
 | `modules/home/shell/linux.nix` | Linux-specific zsh paths. |
-| `modules/home/terminal/default.nix` | Imports the Rex module. |
+| `modules/home/terminal/default.nix` | Imports the Herdr and Rex modules. |
+| `modules/home/terminal/herdr.nix` | Enables the Herdr terminal agent multiplexer. |
 | `modules/home/terminal/rex.nix` | Registers the Leaf plugin with Rex and keeps its Leaf path stable. |
 | `modules/home/vcs/git.nix` | Git settings and the sops-backed credential helper. |
 
