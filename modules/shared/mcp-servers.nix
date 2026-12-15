@@ -89,9 +89,15 @@ let
   };
 
   # sops-nix templates for the generated MCP configuration files. Callers add
-  # owner and other activation-specific fields.
+  # owner and other activation-specific fields. Codex writes project and hook
+  # trust to its user config, so the macOS caller renders the managed file at
+  # the system layer and leaves ~/.codex/config.toml writable.
   mkTemplates =
-    { xdgConfigHome, homeDirectory }:
+    {
+      xdgConfigHome,
+      homeDirectory,
+      codexConfigPath,
+    }:
     {
       "opencode.jsonc" = {
         path = "${xdgConfigHome}/opencode/opencode.jsonc";
@@ -99,7 +105,7 @@ let
         content = builtins.toJSON opencodeConfig;
       };
       "codex-config.toml" = {
-        path = "${homeDirectory}/.codex/config.toml";
+        path = codexConfigPath;
         mode = "0400";
         file = (pkgs.formats.toml { }).generate "codex-config.toml" codexConfig;
       };

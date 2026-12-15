@@ -14,6 +14,7 @@ in
     templates = mcp.mkTemplates {
       xdgConfigHome = config.xdg.configHome;
       homeDirectory = config.home.homeDirectory;
+      codexConfigPath = "${config.home.homeDirectory}/.codex/config.toml";
     };
   };
 }

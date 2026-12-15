@@ -23,6 +23,7 @@ in
       mcp.mkTemplates {
         xdgConfigHome = homeConfig.xdg.configHome;
         inherit (host) homeDirectory;
+        codexConfigPath = "/etc/codex/config.toml";
       }
     );
   };
