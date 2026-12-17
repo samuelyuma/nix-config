@@ -54,7 +54,7 @@ nix-config/
 │       ├── agents/      # agents, skills, RTK, and Linux MCP rendering
 │       ├── editor/      # Neovim and language tooling
 │       ├── nix/         # nxc installation
-│       ├── packages/    # common and macOS user packages
+│       ├── packages/    # common, macOS, and Linux user packages
 │       ├── security/    # sops and age setup
 │       ├── shell/       # zsh, starship, direnv, and CLI tools
 │       ├── terminal/    # Herdr and Rex configuration (macOS)
@@ -86,7 +86,7 @@ nxc path
 ```
 
 After that, use the same `nxc` workflow as on the Mac. `nxc apply` runs
-`home-manager switch` on Linux and `darwin-rebuild switch` on the Mac.
+`nh home switch` on Linux and `nix run .#activate` on the Mac.
 
 ## Quick Start
 
@@ -137,7 +137,7 @@ elsewhere, it uses `~/nix-config` by default. Set `NXC_REPO` to override either.
 | Command | Description |
 | --- | --- |
 | `nxc apply` | Activate the configuration for the current host. |
-| `nxc build` | Build without activating; writes `result`. |
+| `nxc build` | Build without activating (`result` on macOS, temp dir on Linux). |
 | `nxc check` | Run formatting, lint, flake checks, and the host build. |
 | `nxc fmt` | Format the repository. |
 | `nxc outdated` | Preview package changes from updating `nixpkgs`. |
@@ -158,8 +158,9 @@ Details:
 - `nxc apply` updates the `personal-skills` input first, then uses
   `nix run .#activate` on the Mac and `nh home switch` on Linux. Set
   `NXC_SYNC_SKILLS=0` to apply the pinned revision instead.
-- `nxc build` uses `nh` internally and writes `result`; `nh` is not installed
-  separately.
+- `nxc build` uses `nh` internally (`-o result` on macOS, temporary directory
+  on Linux so no `result` GC root is left behind); `nh` is not installed
+  separately on macOS.
 - `nxc check` runs the checks above. `nxc fmt --ci` checks formatting, and
   `nxc update nixpkgs` updates one input; omit the name to update all inputs.
 - `nxc outdated` previews input updates in a temporary lock file. If the updates
@@ -250,8 +251,6 @@ generation there instead of the nix-darwin system.
 - The DBDelve app is pinned in `pkgs/dbdelve/default.nix`. Its DMG uses APFS,
   so the package extracts it with `7zz`. Update the version, DMG URL, and hash
   together, then activate instead of using its updater.
-- The Synara app is pinned in `pkgs/synara/default.nix`. Update the version,
-  DMG URL, and hash together, then activate instead of using its updater.
 - The Rex app is pinned in `pkgs/rex/default.nix`. Update the version, DMG URL,
   and hash together, then activate instead of using its updater. The app is
   unfree, so the host allows its license by name.
@@ -330,9 +329,12 @@ First-time setup:
 
 ### MCP Configuration
 
-- MCP settings for Codex, OpenCode, and Antigravity are declared together in
-  `modules/darwin/mcp.nix`.
-- sops-nix renders their configuration files during system activation with
+- Shared MCP server definitions for Codex, OpenCode, and Antigravity live in
+  `modules/shared/mcp-servers.nix`.
+- On macOS, `modules/darwin/mcp.nix` renders them during system activation
+  (including `/etc/codex/config.toml`). On Linux, `modules/home/agents/mcp.nix`
+  renders user-level configs (`~/.codex/config.toml`, OpenCode, Antigravity).
+- sops-nix renders their configuration files during activation with
   ownership and permissions restricted to the configured user.
 - Codex reads MCP defaults from `/etc/codex/config.toml`; `~/.codex/config.toml`
   remains available for user settings.

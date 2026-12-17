@@ -55,7 +55,8 @@ nix-config/
 │       ├── packages/
 │       │   ├── common.nix
 │       │   ├── darwin.nix
-│       │   └── default.nix
+│       │   ├── default.nix
+│       │   └── linux.nix
 │       ├── security/
 │       │   └── default.nix
 │       ├── shell/
@@ -87,8 +88,6 @@ nix-config/
 │   │   └── default.nix
 │   ├── rex/
 │   │   └── default.nix
-│   ├── synara/
-│   │   └── default.nix
 │   ├── docker-credential-osxkeychain.nix
 │   └── rtk.nix
 ├── secrets/
@@ -105,7 +104,6 @@ nix-config/
 │       └── bump-opencode/
 │           └── SKILL.md
 ├── .envrc
-├── .pre-commit-config.yaml
 ├── .sops.yaml
 ├── AGENTS.md
 ├── LICENSE
@@ -163,9 +161,10 @@ The `personal-skills` flake input pins that repository, and
 | `modules/home/editor/palette.nix` | Single source of nixvim highlight colours. |
 | `modules/home/editor/testing.nix` | Neotest adapters and test keymaps. |
 | `modules/home/nix/default.nix` | Installs `nxc` from the flake. |
-| `modules/home/packages/default.nix` | Platform-aware package loader; imports `common.nix` and `darwin.nix`. |
+| `modules/home/packages/default.nix` | Platform-aware package loader; imports `common.nix`, `darwin.nix`, and `linux.nix`. |
 | `modules/home/packages/common.nix` | Packages common to both macOS and Linux. |
 | `modules/home/packages/darwin.nix` | Packages specific to macOS (Go toolchain, Antigravity CLI, etc.). |
+| `modules/home/packages/linux.nix` | Packages specific to Linux (`bottom`). |
 | `modules/home/security/default.nix` | sops-nix, age key, and related packages. |
 | `modules/home/shell/default.nix` | Shared zsh, Starship, Atuin, direnv, fzf, zoxide, and aliases. |
 | `modules/home/shell/darwin.nix` | macOS-specific zsh settings, Kiri setup, and Homebrew paths. |
@@ -196,6 +195,7 @@ does the same for its platform-specific `darwin.nix` and `linux.nix` modules.
 | --- | --- |
 | Add a shared user package | `modules/home/packages/common.nix` |
 | Add a macOS user package | `modules/home/packages/darwin.nix` |
+| Add a Linux user package | `modules/home/packages/linux.nix` |
 | Add a shared shell setting | `modules/home/shell/default.nix` |
 | Add a macOS shell setting | `modules/home/shell/darwin.nix` |
 | Add a Linux shell setting | `modules/home/shell/linux.nix` |
