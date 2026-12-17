@@ -59,11 +59,14 @@
     # -------------------------------------------------------------------------
     # Base Packages & Automatic Security Updates
     # -------------------------------------------------------------------------
-    - name: Update apt cache, upgrade packages, and install base packages
+    - name: Update apt cache and upgrade packages
       ansible.builtin.apt:
         update_cache: true
         cache_valid_time: 3600
         upgrade: safe
+
+    - name: Install base packages
+      ansible.builtin.apt:
         name:
           - apt-listchanges
           - ca-certificates
