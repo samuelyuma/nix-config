@@ -62,11 +62,6 @@
       url = "github:pbakaus/impeccable";
       flake = false;
     };
-    # Package source (consumed by pkgs/).
-    rtk = {
-      url = "github:rtk-ai/rtk/v0.48.0";
-      flake = false;
-    };
   };
 
   outputs =
@@ -119,7 +114,7 @@
           homeManager = inputs.home-manager.packages.${host.system}.home-manager;
         };
         opencode = pkgs.callPackage ./pkgs/opencode { };
-        rtk = pkgs.callPackage ./pkgs/rtk.nix { src = inputs.rtk; };
+        rtk = pkgs.callPackage ./pkgs/rtk.nix { };
       };
 
       homeModules = [
@@ -149,7 +144,6 @@
           kiri = pkgs.callPackage ./pkgs/kiri { };
           leaf = pkgs.callPackage ./pkgs/leaf { };
           rex = pkgs.callPackage ./pkgs/rex { };
-          synara = pkgs.callPackage ./pkgs/synara { };
         }
         // lib.optionalAttrs (host.profile == "linux") {
           home-manager = inputs.home-manager.packages.${system}.home-manager;
