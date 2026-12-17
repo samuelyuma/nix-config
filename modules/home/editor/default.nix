@@ -1,4 +1,4 @@
-{ host, ... }:
+{ host, lib, ... }:
 
 let
   inherit (import ./lib.nix) mkMap raw;
@@ -6,7 +6,7 @@ let
 in
 
 {
-  imports = [
+  imports = lib.optionals (!host.minimal) [
     ./languages.nix
     ./testing.nix
   ];

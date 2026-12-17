@@ -1,5 +1,9 @@
 { host, lib, ... }:
 
 {
-  imports = [ ./common.nix ] ++ lib.optionals (host.profile == "darwin") [ ./darwin.nix ];
+  imports = [
+    ./common.nix
+  ]
+  ++ lib.optionals (host.profile == "darwin") [ ./darwin.nix ]
+  ++ lib.optionals (host.profile == "linux") [ ./linux.nix ];
 }

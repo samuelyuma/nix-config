@@ -103,7 +103,7 @@ case "$command" in
     warn_untracked
     cd "$repo" || exit 1
     if [ "$is_linux" -eq 1 ]; then
-      exec nh home build "$repo" -c "$host_name" -o result
+      exec nh home build "$repo" -c "$host_name"
     fi
     exec nh darwin build . -H "$host_name" -o result
     ;;

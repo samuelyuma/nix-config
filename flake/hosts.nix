@@ -12,6 +12,7 @@ in
     dotfilesDirectory = "${darwinHome}/nix-config";
     system = "aarch64-darwin";
     githubGitCredentials = true;
+    minimal = false;
   };
 
   linux = {
@@ -22,5 +23,6 @@ in
     dotfilesDirectory = "${linuxHome}/nix-config";
     system = "x86_64-linux";
     githubGitCredentials = true;
+    minimal = true;
   };
 }
