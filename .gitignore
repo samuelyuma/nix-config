@@ -4,3 +4,4 @@
 .direnv/
 .omo/
 .pre-commit-config.yaml
+ansible/inventory.yml

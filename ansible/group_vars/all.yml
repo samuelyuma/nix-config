@@ -1,0 +1,17 @@
+---
+vps_user: yumx
+
+# Path on your local Mac to the SSH public key installed for vps_user.
+ssh_public_key_file: "~/.ssh/id_ed25519.pub"
+
+# Swap configuration (4 GB absorbs Nix build spikes on 4 GB RAM hosts).
+swap_file_path: /swapfile
+swap_size_gb: 4
+vm_swappiness: 10
+
+# Optional: pass `-e tailscale_auth_key=tskey-auth-...` on the first run
+# for non-interactive Tailscale login. Leave empty to authenticate manually.
+tailscale_auth_key: ""
+
+# Pinned Determinate Nix installer tag.
+nix_installer_version: v3.25.0

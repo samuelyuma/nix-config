@@ -1,0 +1,16 @@
+# Copy to ansible/inventory.yml (git-ignored) and fill in your VPS address.
+#
+# First run (before Tailscale is active and UFW closes public port 22):
+#   ansible_host: <vps-public-ipv4>
+#   ansible_user: root   # or your initial Ubuntu sudo user
+#
+# Subsequent runs (after Tailscale SSH is active):
+#   ansible_host: <vps-tailscale-name-or-ip>
+#   ansible_user: yumx
+
+all:
+  hosts:
+    vps:
+      ansible_host: 203.0.113.10
+      ansible_user: ubuntu
+      ansible_python_interpreter: /usr/bin/python3
