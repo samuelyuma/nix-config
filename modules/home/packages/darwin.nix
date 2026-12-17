@@ -21,6 +21,8 @@ in
     golangci-lint
     gopls
     moon
+    pipreqs
+    typst
 
     # AI coding tools
     antigravity-cli

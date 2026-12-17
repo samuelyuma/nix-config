@@ -33,19 +33,20 @@ in
     # Terminal applications
     codex
     lazydocker
+    lazygit
+    lazysql
     opencode
 
     # Development utilities
     agent-browser
     dotenv-cli
-    pipreqs
+    repomix
     tree-sitter
 
     # Language and development tooling
     (lib.lowPrio corepack)
     nodejs
     rtk
-    typst
     uv
 
     # Containers and migrations
