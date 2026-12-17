@@ -21,24 +21,54 @@ the workload grows; disk is the second upgrade.
 
 ## Before You Start
 
-Collect these before provisioning:
+Prepare these on your Mac and VPS provider before running Ansible:
 
-- An Ubuntu LTS x86_64 VPS with a public IPv4 address.
-- The SSH public key for `yumx`.
-- A Tailscale account with the VPS and your client devices in the same tailnet.
-- A GitHub account that can read `samuelyuma/nix-config`.
+1. **Create or check your SSH key on your Mac**:
+
+   ```console
+   ls -la ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519
+   cat ~/.ssh/id_ed25519.pub
+   ```
+
+2. **Create the Ubuntu LTS `x86_64` VPS** and paste `~/.ssh/id_ed25519.pub` into
+   your provider's SSH key field (or add it via the provider web console into
+   `~/.ssh/authorized_keys` for `ubuntu` or `root`).
+
+3. **Test SSH as `ubuntu` (or `root`) from your Mac** using the VPS public IPv4
+   address:
+
+   ```console
+   ssh ubuntu@<your-vps-public-ip>
+   ```
+
+4. **Create the `yumx` user once on the VPS** (while logged in as `ubuntu` or `root`):
+
+   ```console
+   sudo adduser yumx
+   sudo usermod -aG sudo yumx
+   sudo loginctl enable-linger yumx
+   sudo install -d -m 700 -o yumx -g yumx /home/yumx/.ssh
+   sudo cp ~/.ssh/authorized_keys /home/yumx/.ssh/authorized_keys
+   sudo chown yumx:yumx /home/yumx/.ssh/authorized_keys
+   sudo chmod 600 /home/yumx/.ssh/authorized_keys
+   exit
+   ```
+
+5. **Verify SSH and `sudo` as `yumx` from your Mac** before running Ansible:
+
+   ```console
+   ssh -t yumx@<your-vps-public-ip> "sudo id"
+   ```
+
+6. **Collect your Tailscale and GitHub accounts**:
+   - A Tailscale account with your client devices in the same tailnet.
+   - A GitHub account that can read `samuelyuma/nix-config`.
 
 The VPS age key does not exist yet. Generate it on the VPS after Nix is
 installed, then add its public key to `.sops.yaml` on the Mac. Do not reuse the
 Mac age key.
 
-## Step 1: Provision Ubuntu And Clone The Repository
-
-Choose **Option A** (run Ansible from your Mac, where `~/nix-config` is already
-cloned) or **Option B** (log into the VPS manually, clone the repo first, and
-configure Ubuntu).
-
-### Option A: Automated With Ansible From Your Mac (Recommended)
+## Step 1: Provision Ubuntu With Ansible And Clone The Repository
 
 Your Mac already has `~/nix-config`. Run [ansible/playbook.yml](../ansible/playbook.yml)
 from your Mac to set up `yumx` (with `/usr/bin/zsh`, password-prompted `sudo`,
@@ -49,24 +79,40 @@ timer and `DOCKER-USER` firewall), install Chromium runtime libraries for
 SSH, configure UFW (blocking public port 22), install pinned Determinate Nix,
 and write `/etc/nix/nix.custom.conf`:
 
-1. Copy the inventory template on your Mac and set your VPS public IP and
-   initial SSH user (`root` or `ubuntu`):
+1. Copy the inventory template on your Mac, then edit `ansible/inventory.yml`
+   to replace `<your-vps-public-ip>` with your real VPS public IPv4 address:
 
    ```console
    cp ansible/inventory.example.yml ansible/inventory.yml
    ```
 
+   Example `ansible/inventory.yml` for the first run:
+
+   ```yaml
+   all:
+     hosts:
+       vps:
+         ansible_host: <your-vps-public-ip>
+         ansible_user: yumx
+         ansible_become_exe: sudo.ws
+         ansible_python_interpreter: /usr/bin/python3
+   ```
+
+   `ansible_become_exe: sudo.ws` avoids the `sudo-rs` prompt timeout on Ubuntu
+   25.10+ / 26.04. Remove that line on Ubuntu 24.04 LTS.
+
 2. Check `ssh_public_key_file` in [ansible/group_vars/all.yml](../ansible/group_vars/all.yml)
-   and make sure it points to your SSH public key on your Mac.
+   and make sure it points to your SSH public key on your Mac (`~/.ssh/id_ed25519.pub`).
 
 3. Generate a one-time Tailscale auth key in the Tailscale admin console
    (**Settings -> Keys -> Generate auth key**), then run the playbook from your
-   Mac:
+   Mac (pass `-K` and enter `yumx`'s `sudo` password):
 
    ```console
    nix shell nixpkgs#ansible -c ansible-playbook \
      -i ansible/inventory.yml \
      ansible/playbook.yml \
+     -K \
      -e tailscale_auth_key=tskey-auth-...
    ```
 
@@ -74,13 +120,31 @@ and write `/etc/nix/nix.custom.conf`:
    stops before enabling UFW so you can run `sudo tailscale up --ssh` on the VPS
    first without locking yourself out.
 
-4. Update `ansible/inventory.yml` to use your VPS Tailscale hostname or IP and
-   `ansible_user: yumx` for future Ansible runs (pass `-K` when running Ansible
-   as `yumx`, since `yumx` requires a `sudo` password).
+4. After Tailscale connects, update `ansible_host` in `ansible/inventory.yml` on
+   your Mac to your VPS Tailscale name (from `tailscale status`):
 
-5. Connect to the VPS over Tailscale SSH, set a `sudo` password for `yumx`
-   before running `sudo` commands (from `ubuntu` or the provider console if
-   needed), and clone `nix-config` onto the VPS:
+   ```yaml
+   all:
+     hosts:
+       vps:
+         ansible_host: <vps-tailscale-name>
+         ansible_user: yumx
+         ansible_become_exe: sudo.ws
+         ansible_python_interpreter: /usr/bin/python3
+   ```
+
+   Future Ansible runs use the same command without `-e tailscale_auth_key=...`:
+
+   ```console
+   nix shell nixpkgs#ansible -c ansible-playbook \
+     -i ansible/inventory.yml \
+     ansible/playbook.yml \
+     -K
+   ```
+
+5. Connect to the VPS over Tailscale SSH as `yumx` (if `zsh-newuser-install`
+   prompts on first login, press **`q`** so Home Manager can create `~/.zshrc`
+   cleanly) and clone `nix-config` onto the VPS:
 
    ```console
    ssh yumx@<vps-tailscale-name>
@@ -95,110 +159,6 @@ and write `/etc/nix/nix.custom.conf`:
    ```
 
    Continue to [Step 2: Create And Authorize The VPS Age Key](#step-2-create-and-authorize-the-vps-age-key).
-
-### Option B: Manual Setup On The VPS
-
-If you prefer not to use Ansible, log into the fresh Ubuntu VPS and run these
-steps in order:
-
-1. **Create `yumx`, update Ubuntu, and clone the repository**:
-
-   ```console
-   sudo apt update
-   sudo apt upgrade -y
-   sudo apt install -y curl git ca-certificates ufw unattended-upgrades zsh
-   ```
-
-   Create the `yumx` user with `/usr/bin/zsh` and `sudo` access (with a `sudo`
-   password, not `NOPASSWD:ALL`), enable systemd linger
-   (`sudo loginctl enable-linger yumx`), install your SSH public key, log in as
-   `yumx`, and clone the repository:
-
-   ```console
-   git clone https://github.com/samuelyuma/nix-config.git ~/nix-config
-   ```
-
-2. **Harden SSH**:
-   - Set `PermitRootLogin no` and `PasswordAuthentication no` in
-     `/etc/ssh/sshd_config.d/00-hardening.conf`, test with `sudo sshd -t`, and
-     reload `ssh`.
-
-3. **Add a 4 GB swap file** (absorbs short build and browser spikes on a 4 GB
-   machine):
-
-   ```console
-   sudo fallocate -l 4G /swapfile
-   sudo chmod 600 /swapfile
-   sudo mkswap /swapfile
-   sudo swapon /swapfile
-   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
-   echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-swap.conf
-   sudo sysctl --system
-   ```
-
-   If `fallocate` is unsupported on the filesystem, use `sudo dd if=/dev/zero
-   of=/swapfile bs=1M count=4096 status=progress` instead.
-
-4. **Install Docker Engine**:
-
-   ```console
-   sudo install -m 0755 -d /etc/apt/keyrings
-   sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-   sudo chmod a+r /etc/apt/keyrings/docker.asc
-   printf 'deb [arch=%s signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu %s stable\n' \
-     "$(dpkg --print-architecture)" "$(. /etc/os-release && echo "$VERSION_CODENAME")" \
-     | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
-   sudo apt update
-   sudo apt install -y docker-ce docker-ce-cli containerd.io
-   sudo systemctl enable --now docker
-   sudo usermod -aG docker "$USER"
-   ```
-
-5. **Install Tailscale SSH and enable UFW**:
-
-   ```console
-   curl -fsSL https://tailscale.com/install.sh | sh
-   sudo tailscale up --ssh
-   tailscale status
-   ```
-
-   `--ssh` enables Tailscale SSH and avoids exposing SSH on the public address.
-   Keep the VPS provider's web console as the recovery path if the tailnet is
-   unavailable. Once Tailscale is connected, lock down the firewall:
-
-   ```console
-   sudo ufw default deny incoming
-   sudo ufw default allow outgoing
-   sudo ufw allow in on tailscale0
-   sudo ufw enable
-   sudo ufw status verbose
-   ```
-
-6. **Install Determinate Nix** (multi-user installation with flakes enabled):
-
-   ```console
-   curl -fsSL https://install.determinate.systems/nix | sh -s -- install
-   ```
-
-   Add `/etc/nix/nix.custom.conf` so the daemon runs automatic GC and bounds
-   low-RAM builds, then restart `nix-daemon`:
-
-   ```console
-   sudo tee /etc/nix/nix.custom.conf >/dev/null <<'EOF'
-   min-free = 5G
-   max-free = 10G
-   max-jobs = 1
-   cores = 2
-   EOF
-   sudo systemctl restart nix-daemon
-   ```
-
-   Open a new login shell (to pick up the `docker` group and `nix`), then check:
-
-   ```console
-   nix --version
-   nix flake --help
-   ```
 
 ## Step 2: Create And Authorize The VPS Age Key
 
@@ -223,19 +183,13 @@ The second command prints the `age1...` public key. On the Mac:
 Never open, decrypt, or edit `secrets/secrets.yaml` by hand. Never copy the Mac
 private age key to the VPS.
 
-## Step 3: First Home Manager Activation And Default Shell
+## Step 3: First Home Manager Activation
 
 On the VPS from `~/nix-config`, run the pinned Home Manager CLI exposed by the
-flake:
+flake, then reload your shell:
 
 ```console
 nix run .#home-manager -- switch --flake .#linux
-```
-
-Set `zsh` as your login shell (`sudo apt install -y zsh && sudo chsh -s /usr/bin/zsh "$USER"`
-if you used Option B), then enter your Home Manager shell:
-
-```console
 exec zsh -l
 nxc path
 ```
@@ -248,18 +202,13 @@ nxc path
 Complete these on the VPS after `exec zsh -l`:
 
 1. **Install browser runtime** for `agent-browser` (downloads Chrome for
-   Testing):
-
-   If you provisioned with Ansible, the required system `apt` libraries are
-   already installed:
+   Testing; Ansible already installed the system `apt` libraries):
 
    ```console
    agent-browser install
    ```
 
-   If you provisioned manually without installing those libraries, pass
-   `--with-deps` instead (`agent-browser install --with-deps`). Run one browser
-   session at a time on 4 GB.
+   Run one browser session at a time on 4 GB.
 
 2. **Authenticate CLI tools** as needed:
 
