@@ -20,8 +20,7 @@ host build checks `darwinConfigurations.darwin.system`; on Linux, it checks
 - Never run `sops updatekeys`, modify age private keys, or run sudo commands.
 - Linux system services (Docker, Tailscale) stay under their official
   installers; do not add NixOS modules or root system services.
-- Edit the Nix source; Home Manager's symlinks in `~` are read-only, including
-  for `rtk init`.
+- Edit the Nix source; Home Manager's symlinks in `~` are read-only.
 
 ## Nix Changes
 
@@ -36,12 +35,14 @@ host build checks `darwinConfigurations.darwin.system`; on Linux, it checks
 ## Sources
 
 - Instructions: repo rules in this file; personal defaults in
-  `modules/home/agents/global-agents.md` (copied by `rtk.nix`).
+  `modules/home/agents/global-agents.md` (rendered by `instructions.nix`).
 - Source files: `pkgs/nxc/default.nix` and `pkgs/nxc/nxc.sh` for `nxc`,
-  `modules/shared/mcp-servers.nix`
-  for shared MCP server definitions, `modules/darwin/mcp.nix` for macOS MCP
-  rendering, and `modules/home/agents/mcp.nix` for Linux MCP rendering. Codex
-  reads `/etc/codex/config.toml` on macOS and `~/.codex/config.toml` on Linux.
+  `pkgs/default.nix` for the custom package overlay,
+  `flake/nixpkgs.nix` for the shared unfree allowlist and `pkgsFor`,
+  `modules/shared/agents.nix` for shared agent paths, MCP secrets, and MCP
+  server definitions, `modules/darwin/mcp.nix` for macOS MCP rendering, and
+  `modules/home/agents/mcp.nix` for Linux MCP rendering. Codex reads
+  `/etc/codex/config.toml` on macOS and `~/.codex/config.toml` on Linux.
 - Linux setup and VPS provisioning guide: [docs/LINUX.md](docs/LINUX.md).
 - Maintenance skills:
   `.agents/skills/{bump-opencode,add-skill-source,add-sops-secret}/SKILL.md`.

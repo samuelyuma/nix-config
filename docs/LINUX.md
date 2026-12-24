@@ -1,9 +1,112 @@
-# Linux Host
+# Linux Hosts
 
-The `linux` host runs standalone Home Manager on GNU/Linux (including Ubuntu VPS setups and other distributions). It does not use
-NixOS or nix-darwin. System services such as Docker and Tailscale
-stay under the distribution and the official installers; user tooling,
-dotfiles, agent configuration, and skills come from this flake.
+This repository supports two GNU/Linux setup paths:
+
+- The **full `linux` host** runs standalone Home Manager on GNU/Linux,
+  including Ubuntu VPS setups and other distributions. It provides the full
+  user environment: agent tooling, editor, secrets, Docker CLI plugins, and
+  shell styling. System services such as Docker and Tailscale stay under the
+  distribution and the official installers.
+- **Shell-only hosts** are lightweight Ubuntu VPS hosts managed by Ansible.
+  They receive only zsh, zinit, plugins, completion, and Starship. They do not
+  install Nix.
+
+## Shell-Only Hosts
+
+Shell-only hosts need the terminal styling without the full Home Manager
+profile. [ansible/playbooks/shell.yml](../ansible/playbooks/shell.yml) uses the
+`shell` role in [ansible/roles/shell/](../ansible/roles/shell/) and applies
+only:
+
+- apt packages: `curl`, `fzf`, `git`, `zsh`, and `zoxide`
+- `/usr/bin/zsh` as the login shell for `shell_user`
+- zinit cloned into `~/.local/share/zinit`
+- zsh plugins, completion, autosuggestions, fzf-tab, and syntax highlighting
+- the pinned Starship binary in `~/.local/bin/starship`
+- `~/.zshrc` and `~/.config/starship.toml`
+
+They do not get Nix, Home Manager, Docker, Tailscale, UFW, SSH hardening,
+agents, skills, secrets, Atuin, direnv, or the repository aliases. Only the apt
+and login-shell tasks use `sudo`; the file and plugin tasks run as the SSH
+user.
+
+### Shared Shell Config
+
+[modules/shared/shell/default.nix](../modules/shared/shell/default.nix) is the
+single source for Starship settings and portable zsh history, plugin, and
+zoxide settings. Home Manager uses the same values for its native zsh and
+Starship options. The flake package `shell-bundle` renders `zshrc` and
+`starship.toml` into `ansible/roles/shell/files/`. `nix flake check` runs
+`shell-bundle-check` and fails when those checked-in files differ from the
+source.
+
+Target hosts receive only the rendered plain files. They do not need Nix.
+
+### Setup
+
+1. Copy [ansible/shell-inventory.example.yml](../ansible/shell-inventory.example.yml)
+   to `ansible/shell-inventory.yml` and edit the hosts. This file is
+   git-ignored. Keep the `shell` group and set `ansible_host`, `ansible_user`,
+   and `ansible_python_interpreter` for each host. Uncomment
+   `ansible_become_exe: sudo.ws` on Ubuntu 25.10+ / 26.04.
+
+2. From the `ansible/` directory, run the playbook on your Mac:
+
+   ```console
+   cd ansible
+   nix shell nixpkgs#ansible -c ansible-playbook \
+     -i shell-inventory.yml \
+     playbooks/shell.yml -K
+   ```
+
+3. Log in again as the configured user to pick up the login shell and zsh
+   configuration. By default `shell_user` is `ansible_user_id` from
+   [ansible/group_vars/shell.yml](../ansible/group_vars/shell.yml). Override it
+   with `-e shell_user=<name>` when the SSH user differs from the account that
+   should receive the shell files.
+
+### Tags
+
+The `shell` role keeps these tags:
+
+| Tag | Tasks |
+| --- | --- |
+| `packages` | Install apt shell packages and refresh the apt cache. |
+| `shell` | Set the user's login shell to `/usr/bin/zsh`. |
+| `config` | Create user directories and install `zshrc` and `starship.toml`. |
+| `plugins` | Clone zinit and create its directory. |
+| `starship` | Download the pinned Starship archive, verify its checksum, unpack, and link it. |
+
+Run selected tags when needed:
+
+```console
+cd ansible
+nix shell nixpkgs#ansible -c ansible-playbook \
+  -i shell-inventory.yml \
+  playbooks/shell.yml -K --tags config --limit host-2
+```
+
+### Updating Shell-Only Hosts
+
+- Refresh dotfiles only: run the playbook with `--tags config`.
+- Change shared zsh or Starship behavior: edit `modules/shared/shell/`, then
+  regenerate the checked-in bundle:
+
+  ```console
+  nxc sync-shell-bundle
+  ```
+
+  (Without `nxc`, run `nix build .#shell-bundle` and copy `result/zshrc` and
+  `result/starship.toml` into `ansible/roles/shell/files/`.)
+  Then run `nxc check` and apply the playbook with `--tags config`.
+- Update Starship: change `starship_version` and target `sha256` entries
+  together in
+  [ansible/roles/shell/defaults/main.yml](../ansible/roles/shell/defaults/main.yml),
+  then run the playbook with `--tags starship`.
+- Do not edit `ansible/roles/shell/files/` by hand. Those files are generated
+  from the shared source.
+
+## Full Linux Host
 
 | Item | Value |
 | --- | --- |
@@ -19,7 +122,7 @@ The current sizing target is 2 vCPU, 4 GB RAM, and 60 GB disk. That is enough
 for one coding agent plus one browser session at a time. Use 8 GB RAM first if
 the workload grows; disk is the second upgrade.
 
-## Before You Start
+### Before You Start
 
 Prepare these on your Mac and VPS provider before running Ansible:
 
@@ -68,22 +171,28 @@ The VPS age key does not exist yet. Generate it on the VPS after Nix is
 installed, then add its public key to `.sops.yaml` on the Mac. Do not reuse the
 Mac age key.
 
-## Step 1: Provision Ubuntu With Ansible And Clone The Repository
+### Step 1: Provision Ubuntu With Ansible And Clone The Repository
 
-Your Mac already has `~/nix-config`. Run [ansible/playbook.yml](../ansible/playbook.yml)
-from your Mac to set up `yumx` (with `/usr/bin/zsh`, password-prompted `sudo`,
-and systemd linger), upgrade packages, harden SSH (`00-hardening.conf`), enable
-`unattended-upgrades`, add 4 GB swap, install Docker Engine (plus a weekly prune
-timer and `DOCKER-USER` firewall), install Chromium runtime libraries for
-`agent-browser`, install Tailscale from its signed `apt` repo, enable Tailscale
-SSH, configure UFW (blocking public port 22), install pinned Determinate Nix,
-and write `/etc/nix/nix.custom.conf`:
+Your Mac already has `~/nix-config`. Run
+[ansible/playbooks/linux.yml](../ansible/playbooks/linux.yml), which runs the
+`vps` role in [ansible/roles/vps/](../ansible/roles/vps/), to set up `yumx`
+(with `/usr/bin/zsh`, password-prompted `sudo`, and systemd linger), upgrade
+packages, harden SSH (`00-hardening.conf`), enable `unattended-upgrades`, add
+4 GB swap, install Docker Engine (plus a weekly prune timer and `DOCKER-USER`
+firewall), install Chromium runtime libraries for `agent-browser`, install
+Tailscale from its signed `apt` repo, enable Tailscale SSH, configure UFW
+(blocking public port 22), install pinned Determinate Nix, and write
+`/etc/nix/nix.custom.conf`.
+
+Run the Ansible commands from the `ansible/` directory so Ansible loads
+[ansible/ansible.cfg](../ansible/ansible.cfg).
 
 1. Copy the inventory template on your Mac, then edit `ansible/inventory.yml`
    to replace `<your-vps-public-ip>` with your real VPS public IPv4 address:
 
    ```console
-   cp ansible/inventory.example.yml ansible/inventory.yml
+   cd ansible
+   cp inventory.example.yml inventory.yml
    ```
 
    Example `ansible/inventory.yml` for the first run:
@@ -101,7 +210,7 @@ and write `/etc/nix/nix.custom.conf`:
    `ansible_become_exe: sudo.ws` avoids the `sudo-rs` prompt timeout on Ubuntu
    25.10+ / 26.04. Remove that line on Ubuntu 24.04 LTS.
 
-2. Check `ssh_public_key_file` in [ansible/group_vars/all.yml](../ansible/group_vars/all.yml)
+2. Check `ssh_public_key_file` in [ansible/roles/vps/defaults/main.yml](../ansible/roles/vps/defaults/main.yml)
    and make sure it points to your SSH public key on your Mac (`~/.ssh/id_ed25519.pub`).
 
 3. Generate a one-time Tailscale auth key in the Tailscale admin console
@@ -109,9 +218,10 @@ and write `/etc/nix/nix.custom.conf`:
    Mac (pass `-K` and enter `yumx`'s `sudo` password):
 
    ```console
+   cd ansible
    nix shell nixpkgs#ansible -c ansible-playbook \
-     -i ansible/inventory.yml \
-     ansible/playbook.yml \
+     -i inventory.yml \
+     playbooks/linux.yml \
      -K \
      -e tailscale_auth_key=tskey-auth-...
    ```
@@ -136,9 +246,10 @@ and write `/etc/nix/nix.custom.conf`:
    Future Ansible runs use the same command without `-e tailscale_auth_key=...`:
 
    ```console
+   cd ansible
    nix shell nixpkgs#ansible -c ansible-playbook \
-     -i ansible/inventory.yml \
-     ansible/playbook.yml \
+     -i inventory.yml \
+     playbooks/linux.yml \
      -K
    ```
 
@@ -160,7 +271,7 @@ and write `/etc/nix/nix.custom.conf`:
 
    Continue to [Step 2: Create And Authorize The VPS Age Key](#step-2-create-and-authorize-the-vps-age-key).
 
-## Step 2: Create And Authorize The VPS Age Key
+### Step 2: Create And Authorize The VPS Age Key
 
 The key must exist before the first Home Manager activation because sops-nix
 renders the MCP and Git credentials during activation.
@@ -183,7 +294,7 @@ The second command prints the `age1...` public key. On the Mac:
 Never open, decrypt, or edit `secrets/secrets.yaml` by hand. Never copy the Mac
 private age key to the VPS.
 
-## Step 3: First Home Manager Activation
+### Step 3: First Home Manager Activation
 
 On the VPS from `~/nix-config`, run the pinned Home Manager CLI exposed by the
 flake, then reload your shell:
@@ -197,7 +308,7 @@ nxc path
 `nxc` points at `~/nix-config` and uses the `linux` Home Manager configuration for
 `apply`, `build`, `check`, and `rollback`.
 
-## Step 4: Post-Activation Tooling, Auth, And Verification
+### Step 4: Post-Activation Tooling, Auth, And Verification
 
 Complete these on the VPS after `exec zsh -l`:
 
@@ -217,9 +328,9 @@ Complete these on the VPS after `exec zsh -l`:
    codex login
    ```
 
-   `modules/home/vcs/git.nix` already configures your Git identity and the
-   sops-backed GitHub credential helper. Check `opencode` providers/keys if your
-   workflow uses them.
+   `modules/home/vcs/default.nix` already configures your Git identity and the
+   sops-backed GitHub credential helper. Check `opencode` and `pi`
+   providers/keys if your workflow uses them.
 
 3. **Verify terminal, Docker, and agentic tools**:
 
@@ -230,15 +341,15 @@ Complete these on the VPS after `exec zsh -l`:
    docker buildx version
    opencode --version
    codex --version
+   pi --version
    agent-browser --version
-   rtk --version
    ```
 
    Home Manager creates `~/.docker/cli-plugins/docker-compose` and
    `~/.docker/cli-plugins/docker-buildx`, so the Nix Compose and Buildx binaries
    are found by the Nix Docker CLI.
 
-## Agent Workflow Parity
+### Agent Workflow Parity
 
 The same skill sources, agent instructions, and MCP server definitions are used
 on both hosts.
@@ -248,19 +359,22 @@ on both hosts.
 | OpenCode skills | `~/.config/opencode/skills` |
 | Codex skills | `~/.codex/skills` |
 | Antigravity skills | `~/.gemini/config/skills` |
+| Pi skills | `~/.pi/agent/skills` |
 | OpenCode instructions | `~/.config/opencode/AGENTS.md` |
 | Codex instructions | `~/.codex/AGENTS.md` |
 | Antigravity instructions | `~/.gemini/config/AGENTS.md` |
+| Pi instructions | `~/.pi/agent/AGENTS.md` |
 | OpenCode MCP | `~/.config/opencode/opencode.jsonc` |
 | Codex MCP | `~/.codex/config.toml` |
 | Antigravity MCP | `~/.gemini/config/mcp_config.json` |
+| Pi MCP | `~/.pi/agent/mcp.json` |
 
-The three MCP files are sops templates. They only decrypt after the VPS age key
+The four MCP files are sops templates. They only decrypt after the VPS age key
 is added to `.sops.yaml` and `sops updatekeys` has run on the Mac.
 
 `agent-browser` is a CLI plus skill, not an MCP server.
 
-## Resource Limits
+### Resource Limits
 
 Use these defaults on the 4 GB host:
 
@@ -288,10 +402,9 @@ Use these defaults on the 4 GB host:
   nix build .#homeConfigurations.linux.activationPackage --max-jobs 1 --cores 2
   ```
 
-  The first activation compiles the custom `rtk` package. Expect it to take a
-  while on 2 vCPU.
-
 ## Updating
+
+### Full Linux Host
 
 ```console
 cd ~/nix-config
@@ -302,7 +415,8 @@ nxc apply
 
 - `nxc update` updates all flake inputs.
 - `nxc check` formats, lints, evaluates the flake, and builds the Home Manager
-  activation package.
+  activation package. It also runs the `shell-bundle-check` that keeps the
+  Ansible shell files in sync.
 - `nxc apply` runs `nh home switch` for `linux`. On the VPS, `NXC_SYNC_SKILLS=0`
   is set in `hosts/linux/default.nix` so `nxc apply` applies the committed
   `flake.lock` state from your Mac without dirtying `flake.lock` on the VPS.
@@ -311,22 +425,36 @@ nxc apply
 - Re-run `agent-browser install` after a major agent-browser update if Chrome
   needs to be refreshed.
 
+### Shell-Only Hosts
+
+Shell-only hosts do not use `nxc update` or Home Manager. Update their files
+and tools from your Mac with the Ansible playbook. See
+[Updating Shell-Only Hosts](#updating-shell-only-hosts) for the dotfile,
+Starship, and shared-source steps.
+
 ## Troubleshooting
 
-| Symptom | Check |
-| --- | --- |
-| `nxc: repository not found` | Clone at `~/nix-config` or set `NXC_REPO`. |
-| sops cannot decrypt | `~/.config/sops/age/keys.txt` exists, the VPS public key is in `.sops.yaml`, and `sops updatekeys` ran on the Mac. |
-| Docker permission denied | Log out and back in after `usermod -aG docker`. |
-| Ports are not reachable | Bind the published port to loopback or the Tailscale address; Docker bypasses UFW. |
-| Browser crashes or the host swaps heavily | Close extra threads and keep one browser session. |
+| Host | Symptom | Check |
+| --- | --- | --- |
+| Full | `nxc: repository not found` | Clone at `~/nix-config` or set `NXC_REPO`. |
+| Full | sops cannot decrypt | `~/.config/sops/age/keys.txt` exists, the VPS public key is in `.sops.yaml`, and `sops updatekeys` ran on the Mac. |
+| Full | Docker permission denied | Log out and back in after `usermod -aG docker`. |
+| Full | Ports are not reachable | Bind the published port to loopback or the Tailscale address; Docker bypasses UFW. |
+| Full | Browser crashes or the host swaps heavily | Close extra threads and keep one browser session. |
+| Both | `ansible-playbook` cannot find role `shell` or `vps` | Run Ansible from the `ansible/` directory or set `ANSIBLE_CONFIG=ansible/ansible.cfg`. |
+| Both | `sudo` prompt times out or fails on Ubuntu 25.10+ / 26.04 | Use `ansible_become_exe: sudo.ws` in the inventory file. |
+| Shell-only | Prompt or files look old after a source change | Run the playbook with `--tags config`, then log in again. |
+| Shell-only | `shell-bundle-check` fails | Regenerate `ansible/roles/shell/files/` from `nix build .#shell-bundle` and commit the result. |
+| Shell-only | Shell styling did not change after running the playbook | Run the playbook with `--tags config`; target hosts do not use Home Manager. |
 
 ## Security Notes
+
+### Full Linux Host
 
 - Deny public inbound traffic. Use Tailscale SSH for access.
 - `yumx` requires a `sudo` password (no `NOPASSWD:ALL`), Tailscale installs from
   its signed `apt` repo, Determinate Nix is pinned in
-  [ansible/group_vars/all.yml](../ansible/group_vars/all.yml), and
+  [ansible/roles/vps/defaults/main.yml](../ansible/roles/vps/defaults/main.yml), and
   `docker-user-firewall.service` blocks new public inbound traffic in
   `DOCKER-USER`.
 - Treat authorization codes and age keys as passwords.
@@ -334,7 +462,19 @@ nxc apply
 - Still bind Docker published ports on loopback or the tailnet (`127.0.0.1:8080:8080`)
   as defense-in-depth.
 
-### Remaining Hardening Options
+### Shell-Only Hosts
+
+- The shell playbook does not harden SSH or configure a firewall. Apply your own
+  SSH and firewall policy to these hosts.
+- The role runs mostly as the SSH user. Only apt package installation and
+  changing the login shell use `sudo`.
+- Starship downloads use a pinned version and SHA-256 checksum. The zsh and
+  Starship files are generated from repository source and overwrite local edits
+  on the target.
+- These hosts do not receive secrets, agents, Docker, or Tailscale from this
+  repository.
+
+### Remaining Hardening Options (Full Linux Host)
 
 - **Agent isolation**: `yumx` still belongs to the `docker` group while Codex
   runs with `approval_policy = "never"` and `danger-full-access`. If you later

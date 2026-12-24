@@ -10,6 +10,7 @@ Linux uses standalone Home Manager.
 - [Layout](#layout)
   - [Detailed Structure](docs/STRUCTURE.md)
 - [Linux Host](#linux-host)
+- [Shell Styling](#shell-styling)
 - [Quick Start](#quick-start)
 - [Checks](#checks)
 - [Everyday Commands](#everyday-commands)
@@ -41,6 +42,7 @@ Linux uses standalone Home Manager.
 
 ```text
 nix-config/
+├── ansible/             # VPS provisioning and shell-only host playbooks and roles
 ├── flake.nix            # flake inputs and outputs
 ├── flake.lock           # locked input revisions
 ├── flake/               # activation, dev shell, Git hooks, host wiring
@@ -49,17 +51,17 @@ nix-config/
 │   └── linux/           # Linux standalone Home Manager entry point
 ├── modules/
 │   ├── darwin/          # macOS system configuration and MCP rendering
-│   ├── shared/          # MCP definitions shared by both hosts
+│   ├── shared/          # agent paths, MCP, and shell definitions shared with Ansible
 │   └── home/
-│       ├── agents/      # agents, skills, RTK, and Linux MCP rendering
-│       ├── editor/      # Neovim and language tooling
-│       ├── nix/         # nxc installation
-│       ├── packages/    # common, macOS, and Linux user packages
+│       ├── agents/      # agents, skills, instructions, and Linux MCP rendering
+│       ├── editor/      # Neovim, theme, and language tooling
+│       ├── nxc.nix      # nxc installation
+│       ├── packages/    # common, workstation, macOS, and Linux user packages
 │       ├── security/    # sops and age setup
 │       ├── shell/       # zsh, starship, direnv, and CLI tools
 │       ├── terminal/    # Herdr and Rex configuration (macOS)
 │       └── vcs/         # Git and credentials
-├── pkgs/                # custom packages (nxc, OpenCode, RTK, ...)
+├── pkgs/                # custom packages (nxc, OpenCode, ...)
 ├── secrets/             # sops-encrypted secrets
 ├── docs/                # detailed project documentation
 ├── .agents/             # repository maintenance skills
@@ -88,6 +90,46 @@ nxc path
 After that, use the same `nxc` workflow as on the Mac. `nxc apply` runs
 `nh home switch` on Linux and `nix run .#activate` on the Mac.
 
+## Shell Styling
+
+For hosts that only need shell styling, use the Ansible shell playbook instead
+of the full Linux host profile. The playbook installs zsh, zinit, fzf, zoxide,
+and starship for the SSH user. It does not install Nix, Docker, Tailscale,
+agents, or secrets. Atuin, direnv, and the repo aliases stay off these hosts.
+
+Shell styling shares one source with Home Manager in `modules/shared/shell/`.
+The flake package `shell-bundle` renders `zshrc` and `starship.toml` into
+`ansible/roles/shell/files/`, and `nix flake check` fails if those files drift
+from the source. Target hosts receive plain files, so they do not need Nix.
+See [docs/LINUX.md](docs/LINUX.md#shell-only-hosts) for the full workflow.
+
+Run the Ansible commands from the `ansible/` directory:
+
+1. Copy the inventory template and fill in the hosts:
+
+   ```console
+   cd ansible
+   cp shell-inventory.example.yml shell-inventory.yml
+   ```
+
+2. Run the playbook from the Mac:
+
+   ```console
+   cd ansible
+   nix shell nixpkgs#ansible -c ansible-playbook \
+     -i shell-inventory.yml \
+     playbooks/shell.yml -K
+   ```
+
+3. Refresh only the shared dotfiles on one host:
+
+   ```console
+   cd ansible
+   nix shell nixpkgs#ansible -c ansible-playbook \
+     -i shell-inventory.yml \
+     playbooks/shell.yml -K --tags config --limit host-2
+   ```
+
 ## Quick Start
 
 macOS:
@@ -111,7 +153,6 @@ Run the full suite from the repository root:
 
 ```console
 nix fmt -- --ci
-nix develop -c bash -c 'statix check . && deadnix .'
 nix flake check
 nix build .#darwinConfigurations.darwin.system
 ```
@@ -122,8 +163,10 @@ On Linux, the last command is:
 nix build .#homeConfigurations.linux.activationPackage
 ```
 
-After `nxc` is installed, `nxc check` runs the checks for the current host from
-any directory. The Mac checks do not build the Linux activation package; run
+`nix flake check` runs formatting, `statix`, `deadnix`, the shell bundle drift
+check, and the host build derivation for the current system. After `nxc` is
+installed, `nxc check` runs `nix fmt -- --ci` and `nix flake check` from any
+directory. The Mac checks do not build the Linux activation package; run
 `nxc check` on Linux to validate that path.
 
 ## Everyday Commands
@@ -138,18 +181,19 @@ elsewhere, it uses `~/nix-config` by default. Set `NXC_REPO` to override either.
 | --- | --- |
 | `nxc apply` | Activate the configuration for the current host. |
 | `nxc build` | Build without activating (`result` on macOS, temp dir on Linux). |
-| `nxc check` | Run formatting, lint, flake checks, and the host build. |
+| `nxc check` | Run formatting and flake checks (lint, bundle check, and host build). |
 | `nxc fmt` | Format the repository. |
 | `nxc outdated` | Preview package changes from updating `nixpkgs`. |
 | `nxc update` | Update all flake inputs. |
 | `nxc sync-skills` | Update the personal agent-skills input. |
+| `nxc sync-shell-bundle` | Regenerate Ansible shell files from `modules/shared/shell`. |
 | `nxc search ripgrep` | Search nixpkgs packages. |
 | `nxc options fonts` | Search NixOS, Home Manager, and nix-darwin options. |
 | `nxc try ripgrep` | Open a temporary shell with packages from pinned nixpkgs. |
 | `nxc rollback` | Roll back the previous generation. |
 | `nxc edit packages` | Edit `modules/home/packages/default.nix`. |
 | `nxc edit linux` | Edit `hosts/linux/default.nix`. |
-| `nxc edit mcp` | Edit `modules/shared/mcp-servers.nix`. |
+| `nxc edit mcp` | Edit `modules/shared/agents.nix`. |
 | `nxc path` | Print the repository path. |
 | `nxc help` | Show all commands. |
 
@@ -161,8 +205,9 @@ Details:
 - `nxc build` uses `nh` internally (`-o result` on macOS, temporary directory
   on Linux so no `result` GC root is left behind); `nh` is not installed
   separately on macOS.
-- `nxc check` runs the checks above. `nxc fmt --ci` checks formatting, and
-  `nxc update nixpkgs` updates one input; omit the name to update all inputs.
+- `nxc check` runs `nix fmt -- --ci` and `nix flake check`. `nxc fmt --ci`
+  checks formatting, and `nxc update nixpkgs` updates one input; omit the name
+  to update all inputs.
 - `nxc outdated` previews input updates in a temporary lock file. If the updates
   change the host derivation, it builds both configurations as needed and runs
   `nix store diff-closures`.
@@ -173,15 +218,17 @@ Details:
 - `nxc try ripgrep --command rg --version` runs one command instead of opening
   a shell.
 - `nxc edit` accepts `flake`, `hosts`, `packages`, `packages-common`,
-  `packages-darwin`, `shell`, `nix`, `mcp`, `darwin`, `linux`, or `readme`;
-  other values are paths relative to the repository. With no target, it opens
-  the repository root. The editor comes from `VISUAL`, then `EDITOR`, then
-  `nvim`.
+  `packages-workstation`, `packages-darwin`, `packages-linux`, `agents`,
+  `skills`, `editor`, `shell`, `nix` (or `nxc`), `mcp`, `ansible`, `darwin`,
+  `linux`, or `readme`; other values are paths relative to the repository. With
+  no target, it opens the repository root. The editor comes from `VISUAL`, then
+  `EDITOR`, then `nvim` (flags such as `code --wait` are supported).
 - `nxc rollback` uses `sudo darwin-rebuild --rollback` on the Mac and
   `home-manager switch --rollback` on Linux. Set `NXC_REPO` to override the
   repository path.
-- Add permanent packages with `nxc edit packages-common` or
-  `packages-darwin`; use `nxc try` for temporary tools.
+- Add permanent packages with `nxc edit packages-common`,
+  `packages-workstation`, `packages-darwin`, or `packages-linux`; use `nxc try`
+  for temporary tools.
 
 ## Daily Workflow
 
@@ -204,11 +251,11 @@ generation there instead of the nix-darwin system.
 ## Agent Skills
 
 - Skills are selected in [skills.nix](modules/home/agents/skills.nix) and
-  installed into `~/.codex/skills`, `~/.config/opencode/skills`, and
-  `~/.gemini/config/skills` during activation.
+  installed into `~/.codex/skills`, `~/.config/opencode/skills`,
+  `~/.gemini/config/skills`, and `~/.pi/agent/skills` during activation.
 - Global instructions are rendered for OpenCode (`~/.config/opencode/AGENTS.md`),
-  Codex (`~/.codex/AGENTS.md`), and Antigravity
-  (`~/.gemini/config/AGENTS.md`).
+  Codex (`~/.codex/AGENTS.md`), Antigravity
+  (`~/.gemini/config/AGENTS.md`), and Pi (`~/.pi/agent/AGENTS.md`).
 - Personal skills are maintained in
   [agent-skills](https://github.com/samuelyuma/agent-skills). Every skill under
   its `skills/` directory is enabled, so new skills are installed without
@@ -248,9 +295,6 @@ generation there instead of the nix-darwin system.
   remains the version owner.
 - The Ego Lite app is pinned in `pkgs/ego-lite/default.nix`. Update the version,
   DMG URL, and hash together, then activate instead of using its updater.
-- The DBDelve app is pinned in `pkgs/dbdelve/default.nix`. Its DMG uses APFS,
-  so the package extracts it with `7zz`. Update the version, DMG URL, and hash
-  together, then activate instead of using its updater.
 - The Rex app is pinned in `pkgs/rex/default.nix`. Update the version, DMG URL,
   and hash together, then activate instead of using its updater. The app is
   unfree, so the host allows its license by name.
@@ -279,10 +323,11 @@ generation there instead of the nix-darwin system.
 
 ## Secrets (sops-nix)
 
-- GitHub tokens are injected from `secrets/secrets.yaml`, which stays encrypted
-  in git.
-- MCP tokens are configured in `modules/darwin/mcp.nix`; git push/pull tokens
-  are configured in `modules/home/vcs`.
+- Secrets are injected from `secrets/secrets.yaml`, which stays encrypted in
+  git.
+- MCP secrets are declared once in `modules/shared/agents.nix` and rendered by
+  `modules/darwin/mcp.nix` on macOS and `modules/home/agents/mcp.nix` on Linux.
+  Git push/pull credentials are configured in `modules/home/vcs/default.nix`.
 - Never open, decrypt, or edit `secrets/secrets.yaml` directly. Use `sops`.
 
 First-time setup:
@@ -293,26 +338,27 @@ First-time setup:
 
 ### Generating the Tokens
 
-- Create two separate fine-grained PATs at **github.com → Settings →
-  Developer settings → Personal access tokens → Fine-grained tokens →
-  Generate new token**.
-- Never reuse one token for both; they have different scopes and endpoints.
+- Use separate credentials for each service so you can rotate or revoke them
+  independently.
 
-| Token | Access | Permissions |
+| Secret Key | Service | Purpose |
 | --- | --- | --- |
-| `mcp_token` | MCP, read-only API use | Contents: Read, Issues: Read, Metadata: Read |
-| `personal_access_token` | Git push/pull | Contents: Read and write, Metadata: Read |
+| `context7/token` | Context7 MCP | Bearer token for `https://mcp.context7.com/mcp` |
+| `stitch/api-key` | Stitch MCP | API key for `https://stitch.googleapis.com/mcp` |
+| `github/personal_access_token` | Git push/pull | Fine-grained GitHub PAT (Contents: Read and write, Metadata: Read) |
 
-- Limit repository access to the repositories you work in.
-- Both tokens expire; 90 days is recommended. Regenerate them when pushes or
-  MCP calls start failing with auth errors.
-- If a selected repository is in an org with SAML enforcement, click
-  **Configure SSO → Authorize** on the token, or org access fails silently.
+- For the GitHub PAT, limit repository access to the repositories you work in.
+  A 90-day expiry is recommended. If a selected repository is in an org with
+  SAML enforcement, click **Configure SSO → Authorize** on the token, or org
+  access fails silently.
 - Replace the placeholders in `secrets/secrets.yaml`:
 
   ```yaml
+  context7:
+    token: <context7-token>
+  stitch:
+    api-key: <stitch-api-key>
   github:
-    mcp_token: github_pat_11...
     personal_access_token: github_pat_11...
   ```
 
@@ -329,11 +375,12 @@ First-time setup:
 
 ### MCP Configuration
 
-- Shared MCP server definitions for Codex, OpenCode, and Antigravity live in
-  `modules/shared/mcp-servers.nix`.
+- Shared agent paths, MCP secrets, and MCP server definitions for Codex,
+  OpenCode, Antigravity, and Pi live in `modules/shared/agents.nix`.
 - On macOS, `modules/darwin/mcp.nix` renders them during system activation
   (including `/etc/codex/config.toml`). On Linux, `modules/home/agents/mcp.nix`
-  renders user-level configs (`~/.codex/config.toml`, OpenCode, Antigravity).
+  renders user-level configs (`~/.codex/config.toml`, OpenCode, Antigravity,
+  Pi).
 - sops-nix renders their configuration files during activation with
   ownership and permissions restricted to the configured user.
 - Codex reads MCP defaults from `/etc/codex/config.toml`; `~/.codex/config.toml`
@@ -345,8 +392,8 @@ When migrating from the previous MCP merger:
 
 - Remove the block between `# BEGIN nix-config MCP servers` and
   `# END nix-config MCP servers` from `~/.codex/config.toml` once.
-- Remove any separate definitions for the same managed server names (`github`,
-  `nixos`, `sequential-thinking`, and `context7`).
+- Remove any separate definitions for the same managed server names (`nixos`,
+  `sequential-thinking`, `context7`, and `stitch`).
 - Remove obsolete `playwright` entries.
 - On macOS, if `~/.codex/config.toml` is still a symlink to
   `/run/secrets/rendered/codex-config.toml`, remove it once. Codex writes
