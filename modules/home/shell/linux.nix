@@ -1,19 +1,23 @@
 { config, lib, ... }:
 
+let
+  shell = import ../../shared/shell { inherit lib; };
+in
+
 {
-  home.sessionPath = lib.mkOrder 1100 [
-    "${config.home.profileDirectory}/bin"
-    "${config.home.homeDirectory}/.nix-profile/bin"
-    "/usr/local/bin"
-    "/usr/local/sbin"
-    "/usr/bin"
-    "/bin"
-    "/usr/sbin"
-    "/sbin"
+  home.sessionPath = lib.mkMerge [
+    (lib.mkOrder 1100 [
+      "${config.home.profileDirectory}/bin"
+      "${config.home.homeDirectory}/.nix-profile/bin"
+    ])
+    (lib.mkOrder 1160 [
+      "/usr/local/sbin"
+    ])
   ];
 
-  # Keep /usr/bin/zsh in /etc/passwd for SSH safety, then hand off interactive
-  # shells to Nix zsh so compiled plugins (like fzf-tab) match Nix glibc.
+  # Keep /usr/bin/zsh in /etc/passwd so SSH login still works. The interactive
+  # shell then hands off to Nix zsh, so compiled plugins (like fzf-tab) use
+  # Nix glibc.
   programs.zsh.envExtra = ''
     if [[ -o interactive ]] && [[ -z "''${NIX_ZSH_EXEC:-}" ]] && [[ -x "$HOME/.nix-profile/bin/zsh" ]]; then
       export NIX_ZSH_EXEC=1
@@ -21,30 +25,10 @@
     fi
   '';
 
+  # Always show the hostname on the VPS. Keep the prompt character yellow.
   programs.starship.settings = {
-    format = lib.mkForce (
-      builtins.concatStringsSep "" [
-        "$hostname"
-        "$directory"
-        "$git_branch"
-        "$git_status"
-        "$nodejs"
-        "$python"
-        "$bun"
-        "$golang"
-        "$fill"
-        "$time"
-        "$line_break"
-        "$character"
-      ]
-    );
-
-    hostname = {
-      ssh_only = false;
-      format = "\\[$hostname\\]($style) ";
-      style = "bold yellow";
-    };
-
-    character.success_symbol = lib.mkForce "[>](bold yellow)";
+    format = lib.mkForce shell.starshipLinux.format;
+    inherit (shell.starshipLinux) hostname;
+    character.success_symbol = lib.mkForce shell.starshipLinux.character.success_symbol;
   };
 }
