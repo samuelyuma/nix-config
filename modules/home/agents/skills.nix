@@ -1,7 +1,10 @@
 { lib, ... }:
 
 let
+  inherit (import ../../shared/agents.nix) paths;
+  # agent-skills-nix uses builtins.match, which anchors matches to the full relative path.
   regexOf = names: "(${lib.concatStringsSep "|" names})";
+  # Some upstream repos keep skills outside the default `skills/` directory.
   fromInputAt = input: subdir: names: {
     inherit input;
     inherit subdir;
@@ -15,9 +18,10 @@ in
     targets = {
       opencode.enable = true;
       codex.enable = true;
+      pi.enable = true;
       antigravity = {
         enable = true;
-        dest = "$HOME/.gemini/config/skills";
+        dest = "$HOME/${paths.antigravity.skills}";
       };
     };
 

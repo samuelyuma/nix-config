@@ -1,20 +1,24 @@
 {
   config,
+  host,
   pkgs,
   ...
 }:
 let
-  mcp = import ../../shared/mcp-servers.nix { inherit config pkgs; };
+  agents = import ../../shared/agents.nix;
+  mcp = agents.mkMcp {
+    inherit config pkgs;
+    inherit (host) maxAgentThreads;
+  };
 in
 {
   sops = {
-    secrets."context7/token" = { };
-    secrets."stitch/api-key" = { };
+    inherit (agents) secrets;
 
     templates = mcp.mkTemplates {
       xdgConfigHome = config.xdg.configHome;
       homeDirectory = config.home.homeDirectory;
-      codexConfigPath = "${config.home.homeDirectory}/.codex/config.toml";
+      codexConfigPath = "${config.home.homeDirectory}/${agents.paths.codex.mcp}";
     };
   };
 }
