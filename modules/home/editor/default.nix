@@ -1,12 +1,14 @@
 { host, lib, ... }:
 
 let
-  inherit (import ./lib.nix) mkMap raw;
-  palette = import ./palette.nix;
+  inherit (import ./lib.nix) mkMap raw telescope;
 in
 
 {
-  imports = lib.optionals (!host.minimal) [
+  imports = [
+    ./theme.nix
+  ]
+  ++ lib.optionals (host.role == "workstation") [
     ./languages.nix
     ./testing.nix
   ];
@@ -29,70 +31,6 @@ in
     colorscheme = "default";
 
     filetype.extension.gotmpl = "gotmpl";
-
-    highlightOverride = {
-      Comment = {
-        fg = palette.muted;
-        italic = true;
-      };
-      Constant.fg = palette.yellow;
-      String.fg = palette.green;
-      Character.fg = palette.green;
-      Number.fg = palette.blue;
-      Boolean.fg = palette.yellow;
-      Float.fg = palette.blue;
-      Identifier.fg = palette.foreground;
-      Function.fg = palette.blue;
-      Statement.fg = palette.pink;
-      Operator.fg = palette.pink;
-      Type.fg = palette.cyan;
-      Special.fg = palette.cyan;
-      Underlined = {
-        fg = palette.cyan;
-        underline = true;
-      };
-      Error = {
-        fg = palette.red;
-        bold = true;
-      };
-      Todo = {
-        fg = palette.background;
-        bg = palette.yellow;
-        bold = true;
-      };
-
-      "@variable".fg = palette.foreground;
-      "@variable.nix".fg = palette.blue;
-      "@variable.builtin".fg = palette.red;
-      "@variable.parameter".fg = palette.foreground;
-      "@variable.member".fg = palette.cyan;
-      "@constant".fg = palette.yellow;
-      "@constant.builtin".fg = palette.yellow;
-      "@module".fg = palette.cyan;
-      "@string".fg = palette.green;
-      "@string.escape".fg = palette.yellow;
-      "@boolean".fg = palette.yellow;
-      "@number".fg = palette.blue;
-      "@number.float".fg = palette.blue;
-      "@function".fg = palette.blue;
-      "@function.builtin".fg = palette.cyan;
-      "@function.call".fg = palette.blue;
-      "@constructor".fg = palette.cyan;
-      "@keyword".fg = palette.pink;
-      "@keyword.function".fg = palette.pink;
-      "@keyword.operator".fg = palette.pink;
-      "@operator".fg = palette.pink;
-      "@type".fg = palette.cyan;
-      "@type.builtin".fg = palette.cyan;
-      "@property".fg = palette.cyan;
-      "@attribute".fg = palette.yellow;
-      "@tag".fg = palette.blue;
-      "@tag.attribute".fg = palette.yellow;
-      "@markup.link" = {
-        fg = palette.cyan;
-        underline = true;
-      };
-    };
 
     opts = {
       background = "dark";
@@ -133,12 +71,12 @@ in
       jump.on_jump = raw (builtins.readFile ./lua/diagnostic-jump.lua);
     };
 
-    autoGroups.kickstart-highlight-yank.clear = true;
+    autoGroups.user-highlight-yank.clear = true;
 
     autoCmd = [
       {
         event = "TextYankPost";
-        group = "kickstart-highlight-yank";
+        group = "user-highlight-yank";
         desc = "Highlight when yanking text";
         callback = raw "function() vim.hl.on_yank() end";
       }
@@ -153,20 +91,20 @@ in
       (mkMap "n" "<C-j>" "<C-w><C-j>" "Move focus to the lower window")
       (mkMap "n" "<C-k>" "<C-w><C-k>" "Move focus to the upper window")
       (mkMap "n" "-" "<cmd>Oil<CR>" "Open parent directory")
-      (mkMap "n" "<leader>sh" (raw "require('telescope.builtin').help_tags") "Search help")
-      (mkMap "n" "<leader>sk" (raw "require('telescope.builtin').keymaps") "Search keymaps")
-      (mkMap "n" "<leader>sf" (raw "require('telescope.builtin').find_files") "Search files")
-      (mkMap "n" "<leader>ss" (raw "require('telescope.builtin').builtin") "Search Telescope pickers")
+      (mkMap "n" "<leader>sh" (telescope "help_tags") "Search help")
+      (mkMap "n" "<leader>sk" (telescope "keymaps") "Search keymaps")
+      (mkMap "n" "<leader>sf" (telescope "find_files") "Search files")
+      (mkMap "n" "<leader>ss" (telescope "builtin") "Search Telescope pickers")
       (mkMap [
         "n"
         "v"
-      ] "<leader>sw" (raw "require('telescope.builtin').grep_string") "Search current word")
-      (mkMap "n" "<leader>sg" (raw "require('telescope.builtin').live_grep") "Search by grep")
-      (mkMap "n" "<leader>sd" (raw "require('telescope.builtin').diagnostics") "Search diagnostics")
-      (mkMap "n" "<leader>sr" (raw "require('telescope.builtin').resume") "Resume search")
-      (mkMap "n" "<leader>s." (raw "require('telescope.builtin').oldfiles") "Search recent files")
-      (mkMap "n" "<leader>sc" (raw "require('telescope.builtin').commands") "Search commands")
-      (mkMap "n" "<leader><leader>" (raw "require('telescope.builtin').buffers") "Find existing buffers")
+      ] "<leader>sw" (telescope "grep_string") "Search current word")
+      (mkMap "n" "<leader>sg" (telescope "live_grep") "Search by grep")
+      (mkMap "n" "<leader>sd" (telescope "diagnostics") "Search diagnostics")
+      (mkMap "n" "<leader>sr" (telescope "resume") "Resume search")
+      (mkMap "n" "<leader>s." (telescope "oldfiles") "Search recent files")
+      (mkMap "n" "<leader>sc" (telescope "commands") "Search commands")
+      (mkMap "n" "<leader><leader>" (telescope "buffers") "Find existing buffers")
       (mkMap "n" "<leader>/" (raw (
         builtins.readFile ./lua/search-current-buffer.lua
       )) "Search in current buffer")
@@ -210,23 +148,6 @@ in
                 "n"
                 "v"
               ];
-            }
-            {
-              __unkeyed-1 = "<leader>t";
-              group = "Tests";
-            }
-            {
-              __unkeyed-1 = "<leader>h";
-              group = "Git hunk";
-              mode = [
-                "n"
-                "v"
-              ];
-            }
-            {
-              __unkeyed-1 = "gr";
-              group = "LSP actions";
-              mode = "n";
             }
           ];
         };
@@ -274,9 +195,12 @@ in
       };
 
       fidget.enable = true;
-
     };
 
-    extraConfigLuaPost = builtins.readFile ./lua/statusline.lua;
+    extraConfigLuaPost = ''
+      require("mini.statusline").section_location = function()
+        return "%2l:%-2v"
+      end
+    '';
   };
 }

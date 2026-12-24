@@ -5,4 +5,8 @@
   };
 
   raw = lua: { __raw = lua; };
+
+  telescope = fn: { __raw = "require('telescope.builtin').${fn}"; };
+
+  neotest = expr: { __raw = "function() require('neotest').${expr} end"; };
 }

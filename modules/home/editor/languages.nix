@@ -7,10 +7,21 @@ in
 {
   programs.nixvim = {
     keymaps = [
-      (mkMap [ "n" "v" ] "<leader>f" (raw (builtins.readFile ./lua/format-buffer.lua)) "Format buffer")
+      (mkMap [
+        "n"
+        "v"
+      ] "<leader>f" (raw "function() require('conform').format({ async = true }) end") "Format buffer")
     ];
 
     plugins = {
+      which-key.settings.spec = [
+        {
+          __unkeyed-1 = "gr";
+          group = "LSP actions";
+          mode = "n";
+        }
+      ];
+
       conform-nvim = {
         enable = true;
         autoInstall.enable = true;
@@ -96,6 +107,7 @@ in
         lua_ls = {
           enable = true;
           config.settings.Lua = {
+            # Also cleared in lsp-on-attach.lua so Conform handles Lua formatting once.
             format.enable = false;
             runtime = {
               version = "LuaJIT";

@@ -15,17 +15,19 @@ map("gO", require("telescope.builtin").lsp_document_symbols, "Document symbols")
 map("gW", require("telescope.builtin").lsp_dynamic_workspace_symbols, "Workspace symbols")
 map("grt", require("telescope.builtin").lsp_type_definitions, "Go to type definition")
 
+-- Conform handles Lua formatting; disable lua_ls so formatting runs once.
 if client.name == "lua_ls" then
   client.server_capabilities.documentFormattingProvider = false
 end
 
+-- Ruff hover is not useful for this setup.
 if client.name == "ruff" then
   client.server_capabilities.hoverProvider = false
 end
 
 if client:supports_method("textDocument/documentHighlight", bufnr) then
   local highlight_group = vim.api.nvim_create_augroup(
-    "kickstart-lsp-highlight-" .. bufnr,
+    "user-lsp-highlight-" .. bufnr,
     { clear = true }
   )
 
@@ -59,6 +61,7 @@ if client:supports_method("textDocument/documentHighlight", bufnr) then
         end
       end
 
+      -- Keep highlights while another attached client still supports them.
       if not another_client_supports_highlight then
         vim.lsp.buf.clear_references()
         vim.api.nvim_clear_autocmds({
@@ -71,7 +74,7 @@ if client:supports_method("textDocument/documentHighlight", bufnr) then
 end
 
 if client:supports_method("textDocument/inlayHint", bufnr) then
-  map("<leader>th", function()
+  map("grh", function()
     vim.lsp.inlay_hint.enable(
       not vim.lsp.inlay_hint.is_enabled({ bufnr = bufnr })
     )
