@@ -6,11 +6,11 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "leaf";
-  version = "0.21.0";
+  version = "0.22.1";
 
   src = fetchurl {
     url = "https://github.com/DeepanshuMishraa/leaf/releases/download/v${finalAttrs.version}/leaf-aarch64-apple-darwin.tar.gz";
-    hash = "sha256-2VgLVdtWHE+Dlgw6fSAbVo36CkZpAqojtxl6jEdTBRg=";
+    hash = "sha256-OM0bva01RgZeejbpcam/s8F8mOyLxUav7YNZG1juos8=";
   };
 
   sourceRoot = ".";

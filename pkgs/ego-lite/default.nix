@@ -5,7 +5,7 @@
   undmg,
 }:
 
-stdenvNoCC.mkDerivation {
+stdenvNoCC.mkDerivation (_finalAttrs: {
   pname = "ego-lite";
   version = "0.6.4.23";
 
@@ -39,4 +39,4 @@ stdenvNoCC.mkDerivation {
     platforms = [ "aarch64-darwin" ];
     mainProgram = "ego-browser";
   };
-}
+})

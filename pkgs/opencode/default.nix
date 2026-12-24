@@ -12,25 +12,27 @@ let
   inherit (stdenvNoCC) hostPlatform;
   inherit (hostPlatform) isDarwin;
 
-  platform =
-    if isDarwin && hostPlatform.isAarch64 then
-      "darwin-arm64"
-    else if hostPlatform.isLinux && hostPlatform.isx86_64 then
-      "linux-x64"
-    else
-      throw "opencode: unsupported platform ${hostPlatform.system}";
+  sources = {
+    aarch64-darwin = {
+      platform = "darwin-arm64";
+      hash = "sha256-eEWxbD04A8YUbKFurwsJwdAfS7Mbd3w2ZHyf7had9h4=";
+    };
+    x86_64-linux = {
+      platform = "linux-x64";
+      hash = "sha256-9nuxXHVYy3pcTlIvJ+lS2zlBBwNvRLYSOtQczGBqy3s=";
+    };
+  };
+
+  source =
+    sources.${hostPlatform.system} or (throw "opencode: unsupported platform ${hostPlatform.system}");
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "opencode";
-  version = "2.1.4";
+  version = "2.6.4";
 
   src = fetchurl {
-    url = "https://registry.npmjs.org/@opencode/cli-${platform}/-/cli-${platform}-${finalAttrs.version}.tgz";
-    hash =
-      if isDarwin then
-        "sha256-2qL+BPJ4hQkNzK7tng1lFLyAp4ScywqdlFIbODhRv6U="
-      else
-        "sha256-zgWr4tzhBBORyOyM242gZvZA/UcecqyEbcsInEQeEeE=";
+    url = "https://registry.npmjs.org/@opencode/cli-${source.platform}/-/cli-${source.platform}-${finalAttrs.version}.tgz";
+    inherit (source) hash;
   };
 
   dontUnpack = true;
@@ -64,9 +66,6 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     homepage = "https://opencode.ai/";
     license = lib.licenses.mit;
     mainProgram = "opencode";
-    platforms = [
-      "aarch64-darwin"
-      "x86_64-linux"
-    ];
+    platforms = builtins.attrNames sources;
   };
 })
