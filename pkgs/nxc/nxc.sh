@@ -8,11 +8,12 @@ Usage:
 Commands:
   apply              Build and activate the configuration
   build              Build the configuration without activating
-  check              Run formatting, lint, flake checks, and the system build
+  check              Run formatting and flake checks (includes lint and host build)
   fmt [args...]      Format the repository
   outdated [input...] Preview package changes (defaults to nixpkgs)
   update [input...]  Update flake inputs (all inputs when omitted)
   sync-skills        Update the personal agent-skills input
+  sync-shell-bundle  Regenerate Ansible shell files from modules/shared/shell
   search <query...>  Search nixpkgs packages
   options <query...> Search NixOS, Home Manager, and nix-darwin options
   try <pkg...>       Open a shell with packages from the pinned nixpkgs
@@ -66,12 +67,6 @@ warn_untracked() {
   fi
 }
 
-resolved_repo=$(find_repo) || exit 1
-repo="$resolved_repo"
-
-command="${1:-help}"
-shift || true
-
 sync_personal_skills() {
   if [ "${NXC_SYNC_SKILLS:-1}" = "0" ]; then
     return 0
@@ -89,31 +84,190 @@ host_build_target() {
   fi
 }
 
+cmd_apply() {
+  warn_untracked
+  sync_personal_skills
+  if [ "$is_linux" -eq 1 ]; then
+    exec nh home switch "$repo" -c "$host_name"
+  fi
+  exec nix run .#activate
+}
+
+cmd_build() {
+  warn_untracked
+  if [ "$is_linux" -eq 1 ]; then
+    exec nh home build "$repo" -c "$host_name"
+  fi
+  exec nh darwin build . -H "$host_name" -o result
+}
+
+cmd_check() {
+  warn_untracked
+  # Fast fail on formatting before flake check runs hooks, bundle check, and host build.
+  nix fmt -- --ci
+  nix flake check
+}
+
+cmd_sync_shell_bundle() {
+  local bundle_out
+  bundle_out=$(nix build .#shell-bundle --no-link --print-out-paths)
+  install -m 0644 "$bundle_out/zshrc" "$repo/ansible/roles/shell/files/zshrc"
+  install -m 0644 "$bundle_out/starship.toml" "$repo/ansible/roles/shell/files/starship.toml"
+  printf 'Updated ansible/roles/shell/files/ from %s\n' "$bundle_out"
+}
+
+cmd_outdated() {
+  local temp_dir preview_lock target before_drv after_drv before after
+  warn_untracked
+  if [ "$#" -eq 0 ]; then
+    set -- nixpkgs
+  fi
+  temp_dir=$(cd "${TMPDIR:-/tmp}" && pwd -P)
+  # Use a temporary lock file so the preview does not modify flake.lock.
+  preview_lock=$(mktemp "$temp_dir/nxc-outdated.XXXXXXXX")
+  trap 'rm -f -- "$preview_lock"' EXIT
+  nix flake update --output-lock-file "$preview_lock" -- "$@"
+  if cmp -s flake.lock "$preview_lock"; then
+    printf 'Selected inputs are up to date.\n'
+    return 0
+  fi
+
+  target=$(host_build_target)
+  printf 'Evaluating current and preview configurations...\n' >&2
+  before_drv=$(nix eval "$target.drvPath" --raw --no-write-lock-file)
+  after_drv=$(nix eval "$target.drvPath" --raw --no-write-lock-file \
+    --reference-lock-file "$preview_lock")
+  if [ "$before_drv" = "$after_drv" ]; then
+    printf 'Selected inputs changed, but the host configuration is unchanged.\n'
+    return 0
+  fi
+
+  printf 'Building current and preview configurations as needed...\n' >&2
+  before=$(nix build "$before_drv^out" --no-link --print-out-paths)
+  after=$(nix build "$after_drv^out" --no-link --print-out-paths)
+  # Show package-level changes between the current and preview closures.
+  nix store diff-closures "$before" "$after"
+}
+
+cmd_try() {
+  if [ "$#" -eq 0 ]; then
+    printf 'nxc: try requires at least one package name\n' >&2
+    exit 1
+  fi
+  local packages=()
+  local command_args=()
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --command)
+        shift
+        command_args=("$@")
+        break
+        ;;
+      *)
+        packages+=("nixpkgs#$1")
+        shift
+        ;;
+    esac
+  done
+  if [ "${#packages[@]}" -eq 0 ]; then
+    printf 'nxc: try requires at least one package name\n' >&2
+    exit 1
+  fi
+  if [ "${#command_args[@]}" -gt 0 ]; then
+    exec nix shell --inputs-from "$repo" "${packages[@]}" --command "${command_args[@]}"
+  fi
+  exec nix shell --inputs-from "$repo" "${packages[@]}"
+}
+
+cmd_edit() {
+  local target="${1:-}"
+  local path
+  local -a editor_cmd
+  case "$target" in
+    "")
+      path="$repo"
+      ;;
+    flake)
+      path="$repo/flake.nix"
+      ;;
+    hosts)
+      path="$repo/flake/hosts.nix"
+      ;;
+    packages)
+      path="$repo/modules/home/packages/default.nix"
+      ;;
+    packages-common)
+      path="$repo/modules/home/packages/common.nix"
+      ;;
+    packages-workstation)
+      path="$repo/modules/home/packages/workstation.nix"
+      ;;
+    packages-darwin)
+      path="$repo/modules/home/packages/darwin.nix"
+      ;;
+    packages-linux)
+      path="$repo/modules/home/packages/linux.nix"
+      ;;
+    agents)
+      path="$repo/modules/home/agents/default.nix"
+      ;;
+    skills)
+      path="$repo/modules/home/agents/skills.nix"
+      ;;
+    editor)
+      path="$repo/modules/home/editor/default.nix"
+      ;;
+    shell)
+      path="$repo/modules/home/shell/default.nix"
+      ;;
+    nix | nxc)
+      path="$repo/modules/home/nxc.nix"
+      ;;
+    mcp)
+      path="$repo/modules/shared/agents.nix"
+      ;;
+    ansible)
+      path="$repo/ansible"
+      ;;
+    darwin)
+      path="$repo/modules/darwin/default.nix"
+      ;;
+    linux)
+      path="$repo/hosts/linux/default.nix"
+      ;;
+    readme)
+      path="$repo/README.md"
+      ;;
+    *)
+      path="$repo/$target"
+      ;;
+  esac
+  if [ ! -e "$path" ]; then
+    printf 'nxc: no such path: %s\n' "$path" >&2
+    exit 1
+  fi
+  read -r -a editor_cmd <<<"${VISUAL:-${EDITOR:-nvim}}"
+  exec "${editor_cmd[@]}" "$path"
+}
+
+resolved_repo=$(find_repo) || exit 1
+repo="$resolved_repo"
+
+command="${1:-help}"
+shift || true
+
 case "$command" in
   apply)
-    warn_untracked
     cd "$repo" || exit 1
-    sync_personal_skills
-    if [ "$is_linux" -eq 1 ]; then
-      exec nh home switch "$repo" -c "$host_name"
-    fi
-    exec nix run .#activate
+    cmd_apply
     ;;
   build)
-    warn_untracked
     cd "$repo" || exit 1
-    if [ "$is_linux" -eq 1 ]; then
-      exec nh home build "$repo" -c "$host_name"
-    fi
-    exec nh darwin build . -H "$host_name" -o result
+    cmd_build
     ;;
   check)
-    warn_untracked
     cd "$repo" || exit 1
-    nix fmt -- --ci
-    nix develop -c bash -c 'statix check . && deadnix .'
-    nix flake check
-    nix build "$(host_build_target)" --no-link
+    cmd_check
     ;;
   fmt)
     cd "$repo" || exit 1
@@ -123,34 +277,8 @@ case "$command" in
     exec nix fmt -- "$@"
     ;;
   outdated)
-    warn_untracked
     cd "$repo" || exit 1
-    if [ "$#" -eq 0 ]; then
-      set -- nixpkgs
-    fi
-    temp_dir=$(cd "${TMPDIR:-/tmp}" && pwd -P)
-    preview_lock=$(mktemp "$temp_dir/nxc-outdated.XXXXXXXX")
-    trap 'rm -f -- "$preview_lock"' EXIT
-    nix flake update --output-lock-file "$preview_lock" -- "$@"
-    if cmp -s flake.lock "$preview_lock"; then
-      printf 'Selected inputs are up to date.\n'
-      exit 0
-    fi
-
-    target=$(host_build_target)
-    printf 'Evaluating current and preview configurations...\n' >&2
-    before_drv=$(nix eval "$target.drvPath" --raw --no-write-lock-file)
-    after_drv=$(nix eval "$target.drvPath" --raw --no-write-lock-file \
-      --reference-lock-file "$preview_lock")
-    if [ "$before_drv" = "$after_drv" ]; then
-      printf 'Selected inputs changed, but the host configuration is unchanged.\n'
-      exit 0
-    fi
-
-    printf 'Building current and preview configurations as needed...\n' >&2
-    before=$(nix build "$before_drv^out" --no-link --print-out-paths)
-    after=$(nix build "$after_drv^out" --no-link --print-out-paths)
-    nix store diff-closures "$before" "$after"
+    cmd_outdated "$@"
     ;;
   update)
     cd "$repo" || exit 1
@@ -162,6 +290,10 @@ case "$command" in
   sync-skills)
     cd "$repo" || exit 1
     exec nix flake update personal-skills
+    ;;
+  sync-shell-bundle)
+    cd "$repo" || exit 1
+    cmd_sync_shell_bundle
     ;;
   search)
     if [ "$#" -eq 0 ]; then
@@ -176,33 +308,11 @@ case "$command" in
       exit 1
     fi
     cd "$repo" || exit 1
-    exec nix run "nixpkgs#manix" -- "$@"
+    exec nix run --inputs-from "$repo" "nixpkgs#manix" -- "$@"
     ;;
   try)
-    if [ "$#" -eq 0 ]; then
-      printf 'nxc: try requires at least one package name\n' >&2
-      exit 1
-    fi
-    packages=()
-    command_args=()
-    while [ "$#" -gt 0 ]; do
-      case "$1" in
-        --command)
-          shift
-          command_args=("$@")
-          break
-          ;;
-        *)
-          packages+=("nixpkgs#$1")
-          shift
-          ;;
-      esac
-    done
     cd "$repo" || exit 1
-    if [ "${#command_args[@]}" -gt 0 ]; then
-      exec nix shell "${packages[@]}" --command "${command_args[@]}"
-    fi
-    exec nix shell "${packages[@]}"
+    cmd_try "$@"
     ;;
   rollback)
     cd "$repo" || exit 1
@@ -212,53 +322,7 @@ case "$command" in
     exec sudo darwin-rebuild --rollback
     ;;
   edit)
-    target="${1:-}"
-    case "$target" in
-      "")
-        path="$repo"
-        ;;
-      flake)
-        path="$repo/flake.nix"
-        ;;
-      hosts)
-        path="$repo/flake/hosts.nix"
-        ;;
-      packages)
-        path="$repo/modules/home/packages/default.nix"
-        ;;
-      packages-common)
-        path="$repo/modules/home/packages/common.nix"
-        ;;
-      packages-darwin)
-        path="$repo/modules/home/packages/darwin.nix"
-        ;;
-      shell)
-        path="$repo/modules/home/shell/default.nix"
-        ;;
-      nix)
-        path="$repo/modules/home/nix/default.nix"
-        ;;
-      mcp)
-        path="$repo/modules/shared/mcp-servers.nix"
-        ;;
-      darwin)
-        path="$repo/modules/darwin/default.nix"
-        ;;
-      linux)
-        path="$repo/hosts/linux/default.nix"
-        ;;
-      readme)
-        path="$repo/README.md"
-        ;;
-      *)
-        path="$repo/$target"
-        ;;
-    esac
-    if [ ! -e "$path" ]; then
-      printf 'nxc: no such path: %s\n' "$path" >&2
-      exit 1
-    fi
-    exec "${VISUAL:-${EDITOR:-nvim}}" "$path"
+    cmd_edit "$@"
     ;;
   path)
     printf '%s\n' "$repo"
