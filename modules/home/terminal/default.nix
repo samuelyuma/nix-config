@@ -1,6 +1,7 @@
 {
   imports = [
-    ./herdr.nix
     ./rex.nix
   ];
+
+  programs.herdr.enable = true;
 }

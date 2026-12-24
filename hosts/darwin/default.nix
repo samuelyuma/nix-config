@@ -1,16 +1,18 @@
 { host, lib, ... }:
-
+let
+  nixpkgsConfig = import ../../flake/nixpkgs.nix { inherit lib; };
+in
 {
   imports = [ ../../modules/darwin ];
 
   nix.enable = false;
-  nixpkgs.hostPlatform = host.system;
-  nixpkgs.config.allowUnfreePredicate =
-    pkg:
-    builtins.elem (lib.getName pkg) [
-      "antigravity-cli"
-      "rex"
-    ];
+  nixpkgs = {
+    hostPlatform = host.system;
+    config = {
+      inherit (nixpkgsConfig) allowUnfreePredicate;
+    };
+    overlays = [ nixpkgsConfig.overlay ];
+  };
   system.primaryUser = host.username;
   system.stateVersion = 6;
 

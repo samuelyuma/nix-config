@@ -79,42 +79,28 @@
       inherit (nixpkgs) lib;
 
       hosts = import ./flake/hosts.nix;
-      inherit (hosts)
-        darwin
-        linux
-        ;
+      nixpkgsConfig = import ./flake/nixpkgs.nix { inherit lib; };
+      pkgsFor = nixpkgsConfig.pkgsFor nixpkgs;
 
-      systems = [
-        darwin.system
-        linux.system
-      ];
+      darwinHosts = lib.filterAttrs (_: host: host.class == "darwin") hosts;
+      homeHosts = lib.filterAttrs (_: host: host.class == "home") hosts;
 
-      pkgsFor =
+      systems = lib.unique (map (host: host.system) (builtins.attrValues hosts));
+      # Representative host per system for flake-level per-system outputs
+      # (checks, hooks, and the standalone `nxc` package).
+      defaultHostFor =
         system:
-        import nixpkgs {
-          inherit system;
-          config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "rex" ];
-        };
-      hostFor = system: if system == darwin.system then darwin else linux;
+        lib.findFirst (host: host.system == system) (throw "No host for ${system}") (
+          builtins.attrValues hosts
+        );
 
       localChecks = pkgs: host: import ./flake/git-hooks.nix { inherit inputs pkgs host; };
 
+      defaultDarwinHost = hosts.darwin;
       activate = import ./flake/activate.nix {
-        inherit inputs;
-        pkgs = pkgsFor darwin.system;
-        host = darwin;
-        inherit self;
-      };
-
-      mkPackages = host: pkgs: {
-        nxc = pkgs.callPackage ./pkgs/nxc {
-          repo = "${host.homeDirectory}/nix-config";
-          hostName = host.name;
-          isLinux = host.profile == "linux";
-          homeManager = inputs.home-manager.packages.${host.system}.home-manager;
-        };
-        opencode = pkgs.callPackage ./pkgs/opencode { };
-        rtk = pkgs.callPackage ./pkgs/rtk.nix { };
+        inherit inputs self;
+        pkgs = pkgsFor defaultDarwinHost.system;
+        host = defaultDarwinHost;
       };
 
       homeModules = [
@@ -128,100 +114,97 @@
     {
       formatter = forEachSystem (system: (pkgsFor system).nixfmt-tree);
 
+      overlays.default = nixpkgsConfig.overlay;
+
       packages = forEachSystem (
         system:
         let
           pkgs = pkgsFor system;
-          host = hostFor system;
+          host = defaultHostFor system;
         in
-        mkPackages host pkgs
+        {
+          nxc = pkgs.callPackage ./pkgs/nxc {
+            repo = host.dotfilesDirectory;
+            hostName = host.name;
+            isLinux = host.profile == "linux";
+            homeManager = home-manager.packages.${system}.home-manager;
+          };
+          inherit (pkgs) opencode;
+          shell-bundle = import ./modules/shared/shell/bundle.nix { inherit pkgs; };
+        }
         // lib.optionalAttrs (host.profile == "darwin") {
           inherit activate;
-          anyscp = pkgs.callPackage ./pkgs/anyscp { };
-          dbdelve = pkgs.callPackage ./pkgs/dbdelve { };
-          docker-credential-osxkeychain = pkgs.callPackage ./pkgs/docker-credential-osxkeychain.nix { };
-          ego-lite = pkgs.callPackage ./pkgs/ego-lite { };
-          kiri = pkgs.callPackage ./pkgs/kiri { };
-          leaf = pkgs.callPackage ./pkgs/leaf { };
-          rex = pkgs.callPackage ./pkgs/rex { };
+          inherit (pkgs) ego-lite leaf rex;
         }
         // lib.optionalAttrs (host.profile == "linux") {
-          home-manager = inputs.home-manager.packages.${system}.home-manager;
+          home-manager = home-manager.packages.${system}.home-manager;
         }
       );
 
-      apps.${darwin.system}.activate = {
+      apps.${defaultDarwinHost.system}.activate = {
         type = "app";
         program = "${activate}/bin/activate";
       };
 
       checks = forEachSystem (
         system:
-        let
+        import ./flake/checks.nix {
+          inherit self inputs localChecks;
           pkgs = pkgsFor system;
-          host = hostFor system;
-        in
-        if host.profile == "darwin" then
-          {
-            darwin = self.darwinConfigurations.darwin.system;
-            hooks = localChecks pkgs host;
-            sops-activation-order =
-              let
-                dag = import (home-manager.outPath + "/modules/lib/dag.nix") { inherit (pkgs) lib; };
-                activation =
-                  self.darwinConfigurations.darwin.config.home-manager.users.${darwin.username}.home.activation;
-                order = map (entry: entry.name) (dag.topoSort activation).result;
-                index = name: pkgs.lib.lists.findFirstIndex (entry: entry == name) null order;
-              in
-              assert index "setupLaunchAgents" < index "sops-nix";
-              pkgs.runCommand "sops-activation-order" { } "touch $out";
-          }
-        else
-          {
-            home-manager = self.homeConfigurations.linux.activationPackage;
-          }
+          host = defaultHostFor system;
+        }
       );
 
-      devShells = forEachSystem (system: {
-        default = import ./flake/devshell.nix {
+      devShells = forEachSystem (
+        system:
+        let
           pkgs = pkgsFor system;
-          localChecks = localChecks (pkgsFor system) (hostFor system);
-        };
-      });
+          host = defaultHostFor system;
+        in
+        {
+          default = import ./flake/devshell.nix {
+            inherit pkgs;
+            localChecks = localChecks pkgs host;
+          };
+        }
+      );
 
-      darwinConfigurations.darwin = nix-darwin.lib.darwinSystem {
-        inherit (darwin) system;
-        specialArgs = {
-          host = darwin;
-          inherit inputs;
-        };
-        modules = [
-          ./hosts/darwin
-          home-manager.darwinModules.home-manager
-          sops-nix.darwinModules.sops
-          {
-            home-manager = {
-              backupFileExtension = "hm-backup";
-              extraSpecialArgs = {
-                host = darwin;
-                inherit inputs;
+      darwinConfigurations = lib.mapAttrs (
+        _: host:
+        nix-darwin.lib.darwinSystem {
+          inherit (host) system;
+          specialArgs = {
+            inherit host inputs;
+          };
+          modules = [
+            ./hosts/${host.name}
+            home-manager.darwinModules.home-manager
+            sops-nix.darwinModules.sops
+            {
+              home-manager = {
+                backupFileExtension = "hm-backup";
+                extraSpecialArgs = {
+                  inherit host inputs;
+                };
+                sharedModules = homeModules;
+                useGlobalPkgs = true;
+                useUserPackages = true;
+                users.${host.username} = import ./modules/home;
               };
-              sharedModules = homeModules;
-              useGlobalPkgs = true;
-              useUserPackages = true;
-              users.${darwin.username} = import ./modules/home;
-            };
-          }
-        ];
-      };
+            }
+          ];
+        }
+      ) darwinHosts;
 
-      homeConfigurations.linux = home-manager.lib.homeManagerConfiguration {
-        pkgs = pkgsFor linux.system;
-        extraSpecialArgs = {
-          host = linux;
-          inherit inputs;
-        };
-        modules = homeModules ++ [ ./hosts/linux ];
-      };
+      homeConfigurations = lib.mapAttrs (
+        _: host:
+        home-manager.lib.homeManagerConfiguration {
+          pkgs = pkgsFor host.system;
+          extraSpecialArgs = {
+            inherit host inputs;
+          };
+          modules = homeModules ++ [ ./hosts/${host.name} ];
+        }
+      ) homeHosts;
     };
 }

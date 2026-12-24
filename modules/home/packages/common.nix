@@ -1,16 +1,8 @@
 {
   pkgs,
   lib,
-  inputs,
-  host,
   ...
 }:
-let
-  inherit (inputs.self.packages.${host.system})
-    opencode
-    rtk
-    ;
-in
 
 {
   home.packages = with pkgs; [
@@ -30,12 +22,13 @@ in
     ripgrep
     tree
 
-    # Terminal applications
+    # Terminal and AI tools
     codex
     lazydocker
     lazygit
     lazysql
     opencode
+    pi-coding-agent
 
     # Development utilities
     agent-browser
@@ -46,7 +39,6 @@ in
     # Language and development tooling
     (lib.lowPrio corepack)
     nodejs
-    rtk
     uv
 
     # Containers and migrations

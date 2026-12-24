@@ -1,14 +1,11 @@
-{ pkgs, inputs, ... }:
+{ pkgs, ... }:
 
 {
   imports = [ ./mcp.nix ];
 
   environment.systemPackages = [
-    inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.anyscp
-    inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.dbdelve
-    inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.ego-lite
-    inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.kiri
-    inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.rex
+    pkgs.ego-lite
+    pkgs.rex
   ];
 
   fonts.packages = [ pkgs.nerd-fonts.geist-mono ];
@@ -17,7 +14,11 @@
 
   homebrew = {
     enable = true;
-    onActivation.cleanup = "uninstall";
+    onActivation = {
+      autoUpdate = true;
+      cleanup = "uninstall";
+      upgrade = true;
+    };
 
     taps = [ "yetanotherbrowser/tap" ];
 

@@ -4,11 +4,11 @@
   imports = [
     ./agents
     ./editor
-    ./nix
+    ./nxc.nix
     ./packages
     ./security
     ./shell
-    ./vcs/git.nix
+    ./vcs
   ]
   ++ lib.optionals (host.profile == "darwin") [
     ./terminal

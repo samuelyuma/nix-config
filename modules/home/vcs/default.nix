@@ -5,7 +5,9 @@
   pkgs,
   ...
 }:
-
+let
+  githubUser = "samuelyuma";
+in
 {
   programs.git = {
     enable = true;
@@ -15,7 +17,7 @@
 
     settings = {
       user = {
-        name = "samuelyuma";
+        name = githubUser;
         email = "samuelyuma.117@gmail.com";
       };
 
@@ -44,7 +46,9 @@
     templates."git-credentials" = {
       path = "${config.home.homeDirectory}/.git-credentials";
       mode = "0400";
-      content = "https://samuelyuma:${config.sops.placeholder."github/personal_access_token"}@github.com";
+      content = "https://${githubUser}:${
+        config.sops.placeholder."github/personal_access_token"
+      }@github.com";
     };
   };
 }
