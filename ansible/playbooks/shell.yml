@@ -1,0 +1,7 @@
+---
+- name: Apply zsh, zinit, and starship shell styling
+  hosts: shell
+  gather_facts: true
+
+  roles:
+    - shell

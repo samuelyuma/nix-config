@@ -1,0 +1,7 @@
+---
+- name: Harden Ubuntu VPS and install Docker, Tailscale, and Nix
+  hosts: vps
+  become: true
+
+  roles:
+    - vps

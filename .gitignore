@@ -5,3 +5,4 @@
 .omo/
 .pre-commit-config.yaml
 ansible/inventory.yml
+ansible/shell-inventory.yml

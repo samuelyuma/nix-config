@@ -1,0 +1,7 @@
+---
+# Change `starship_version` and target `sha256` values together.
+starship_version: "1.28.1"
+starship_targets:
+  x86_64:
+    triple: x86_64-unknown-linux-musl
+    sha256: "e37c84a07c3ed34da273934c2474380ddac1f1c67a6593051e8a938b04e3e168"

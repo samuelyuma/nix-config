@@ -1,0 +1,17 @@
+[Unit]
+Description=Block new inbound public traffic in DOCKER-USER chain
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/iptables -F DOCKER-USER
+ExecStart=/usr/sbin/iptables -A DOCKER-USER -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+ExecStart=/usr/sbin/iptables -A DOCKER-USER -i lo -j ACCEPT
+ExecStart=/usr/sbin/iptables -A DOCKER-USER -i tailscale0 -j ACCEPT
+ExecStart=/usr/sbin/iptables -A DOCKER-USER -i {{ ansible_default_ipv4.interface }} -m conntrack --ctstate NEW -j DROP
+ExecStart=/usr/sbin/iptables -A DOCKER-USER -j RETURN
+
+[Install]
+WantedBy=multi-user.target

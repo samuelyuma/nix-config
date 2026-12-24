@@ -1,0 +1,10 @@
+---
+- name: Check if a system reboot is required
+  ansible.builtin.stat:
+    path: /var/run/reboot-required
+  register: reboot_required
+
+- name: Notify when a reboot is required
+  ansible.builtin.debug:
+    msg: "A system reboot is required to apply kernel or system updates (/var/run/reboot-required exists)."
+  when: reboot_required.stat.exists

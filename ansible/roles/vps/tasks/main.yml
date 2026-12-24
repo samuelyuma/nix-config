@@ -1,0 +1,32 @@
+---
+- name: Configure VPS user and SSH key
+  ansible.builtin.import_tasks: user.yml
+  tags: [user]
+
+- name: Install base packages and browser runtime libraries
+  ansible.builtin.import_tasks: packages.yml
+  tags: [packages]
+
+- name: Configure swapfile and swappiness
+  ansible.builtin.import_tasks: swap.yml
+  tags: [swap]
+
+- name: Harden SSH configuration
+  ansible.builtin.import_tasks: ssh.yml
+  tags: [ssh]
+
+- name: Install and configure Docker Engine
+  ansible.builtin.import_tasks: docker.yml
+  tags: [docker]
+
+- name: Install Tailscale and configure UFW firewall
+  ansible.builtin.import_tasks: tailscale.yml
+  tags: [tailscale, firewall]
+
+- name: Install and configure Determinate Nix
+  ansible.builtin.import_tasks: nix.yml
+  tags: [nix]
+
+- name: Check whether a reboot is required
+  ansible.builtin.import_tasks: reboot.yml
+  tags: [reboot]

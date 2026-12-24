@@ -1,0 +1,124 @@
+---
+# File and plugin tasks run as `shell_user` (without sudo when it matches the SSH user).
+# Only the apt and user tasks always set `become: true`.
+- name: Install shell packages
+  ansible.builtin.apt:
+    name:
+      - curl
+      - fzf
+      - git
+      - zsh
+      - zoxide
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+  tags: [packages]
+
+- name: Set zsh as the login shell
+  ansible.builtin.user:
+    name: "{{ shell_user }}"
+    shell: /usr/bin/zsh
+  become: true
+  tags: [shell]
+
+- name: Look up shell_user passwd entry
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ shell_user }}"
+  tags: [always]
+
+- name: Set target user home directory
+  ansible.builtin.set_fact:
+    shell_home: "{{ ansible_facts.getent_passwd[shell_user][4] }}"
+  tags: [always]
+
+- name: Ensure user directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ shell_home }}/.local/bin"
+    - "{{ shell_home }}/.local/share/zinit"
+    - "{{ shell_home }}/.local/share/starship"
+    - "{{ shell_home }}/.config"
+  become: "{{ shell_user != ansible_user_id }}"
+  become_user: "{{ shell_user }}"
+  tags: [config, plugins, starship]
+
+- name: Clone zinit
+  ansible.builtin.git:
+    repo: https://github.com/zdharma-continuum/zinit.git
+    dest: "{{ shell_home }}/.local/share/zinit/zinit.git"
+    version: main
+    depth: 1
+  become: "{{ shell_user != ansible_user_id }}"
+  become_user: "{{ shell_user }}"
+  tags: [plugins]
+
+- name: Require a pinned Starship checksum for this architecture
+  ansible.builtin.assert:
+    that:
+      - ansible_architecture in starship_targets
+    fail_msg: >-
+      Unsupported architecture '{{ ansible_architecture }}' for Starship.
+      Add its release triple and sha256 to ansible/roles/shell/defaults/main.yml.
+  tags: [starship]
+
+- name: Download starship
+  ansible.builtin.get_url:
+    url: "https://github.com/starship/starship/releases/download/v{{ starship_version }}/starship-{{ starship_targets[ansible_architecture].triple }}.tar.gz"
+    dest: "{{ shell_home }}/.local/share/starship/starship-{{ starship_version }}.tar.gz"
+    checksum: "sha256:{{ starship_targets[ansible_architecture].sha256 }}"
+    mode: "0644"
+  become: "{{ shell_user != ansible_user_id }}"
+  become_user: "{{ shell_user }}"
+  tags: [starship]
+
+- name: Create starship version directory
+  ansible.builtin.file:
+    path: "{{ shell_home }}/.local/share/starship/{{ starship_version }}"
+    state: directory
+    mode: "0755"
+  become: "{{ shell_user != ansible_user_id }}"
+  become_user: "{{ shell_user }}"
+  tags: [starship]
+
+- name: Unpack starship
+  ansible.builtin.unarchive:
+    src: "{{ shell_home }}/.local/share/starship/starship-{{ starship_version }}.tar.gz"
+    dest: "{{ shell_home }}/.local/share/starship/{{ starship_version }}"
+    remote_src: true
+    creates: "{{ shell_home }}/.local/share/starship/{{ starship_version }}/starship"
+  become: "{{ shell_user != ansible_user_id }}"
+  become_user: "{{ shell_user }}"
+  tags: [starship]
+
+- name: Link starship into ~/.local/bin
+  ansible.builtin.file:
+    src: "{{ shell_home }}/.local/share/starship/{{ starship_version }}/starship"
+    dest: "{{ shell_home }}/.local/bin/starship"
+    state: link
+    force: true
+  become: "{{ shell_user != ansible_user_id }}"
+  become_user: "{{ shell_user }}"
+  tags: [starship]
+
+- name: Install zshrc
+  ansible.builtin.copy:
+    src: zshrc
+    dest: "{{ shell_home }}/.zshrc"
+    mode: "0644"
+  become: "{{ shell_user != ansible_user_id }}"
+  become_user: "{{ shell_user }}"
+  tags: [config]
+
+- name: Install starship config
+  ansible.builtin.copy:
+    src: starship.toml
+    dest: "{{ shell_home }}/.config/starship.toml"
+    mode: "0644"
+  become: "{{ shell_user != ansible_user_id }}"
+  become_user: "{{ shell_user }}"
+  tags: [config]

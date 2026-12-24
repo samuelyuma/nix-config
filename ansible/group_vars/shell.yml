@@ -1,0 +1,4 @@
+---
+# The shell playbook configures the SSH login user by default.
+# Pass `-e shell_user=<name>` when the login user differs.
+shell_user: "{{ ansible_user_id }}"

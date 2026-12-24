@@ -1,0 +1,51 @@
+# Generated from modules/shared/shell/default.nix. Do not edit directly.
+export PATH="$HOME/.local/bin:$PATH"
+
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=10000
+SAVEHIST=10000
+setopt share_history hist_ignore_dups hist_ignore_space
+
+# Configure zinit.
+typeset -gA ZINIT
+ZINIT[HOME_DIR]="$HOME/.local/share/zinit"
+# zinit defines aliases such as zi that clash with zoxide. Disable them.
+ZINIT[NO_ALIASES]=1
+source "$ZINIT[HOME_DIR]/zinit.git/zinit.zsh"
+
+# Load Oh My Zsh git helpers and plugins.
+zinit snippet OMZ::lib/git.zsh
+zinit snippet OMZP::git
+(( $+commands[docker] )) && zinit snippet OMZP::docker
+(( $+commands[bun] )) && zinit snippet OMZP::bun
+(( $+commands[uv] )) && zinit snippet OMZP::uv
+(( $+commands[dotnet] )) && zinit snippet OMZP::dotnet
+(( $+commands[go] )) && zinit snippet OMZP::golang
+
+# Add completions before compinit.
+zinit light zsh-users/zsh-completions
+autoload -Uz compinit && compinit
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+
+# Load suggestions, fuzzy tab completion, and syntax highlighting.
+zinit light zsh-users/zsh-autosuggestions
+zinit light Aloxaf/fzf-tab
+zinit light zsh-users/zsh-syntax-highlighting
+
+# Load fzf key bindings and completion from the Ubuntu package.
+[[ -f /usr/share/doc/fzf/examples/key-bindings.zsh ]] && source /usr/share/doc/fzf/examples/key-bindings.zsh
+[[ -f /usr/share/doc/fzf/examples/completion.zsh ]] && source /usr/share/doc/fzf/examples/completion.zsh
+
+# Load zoxide and set its aliases when zoxide is installed.
+if (( $+commands[zoxide] )); then
+  eval "$(zoxide init zsh)"
+  alias cd='z'
+  alias cdi='zi'
+fi
+
+reload() {
+  exec zsh -l
+}
+
+eval "$(starship init zsh)"

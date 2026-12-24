@@ -1,0 +1,24 @@
+# Copy this file to ansible/shell-inventory.yml (git-ignored). Then fill in
+# your hosts.
+#
+# Run the playbook from the ansible/ directory:
+#   nix shell nixpkgs#ansible -c ansible-playbook \
+#     -i shell-inventory.yml playbooks/shell.yml -K
+
+shell:
+  hosts:
+    host-1:
+      ansible_host: <host-1-ip-or-name>
+    host-2:
+      ansible_host: <host-2-ip-or-name>
+    host-3:
+      ansible_host: <host-3-ip-or-name>
+    host-4:
+      ansible_host: <host-4-ip-or-name>
+  vars:
+    ansible_user: <ssh-user>
+    ansible_python_interpreter: /usr/bin/python3
+    # Ubuntu 25.10+/26.04 uses sudo-rs. It breaks Ansible's -K prompt.
+    # Uncomment the `ansible_become_exe` line on those releases.
+    # Leave it commented on Ubuntu 24.04 LTS.
+    # ansible_become_exe: sudo.ws

@@ -1,4 +1,5 @@
-# Copy to ansible/inventory.yml (git-ignored) and fill in your VPS address.
+# Copy this file to ansible/inventory.yml (git-ignored). Then fill in your VPS
+# address below.
 #
 # First run (before Tailscale is active and UFW closes public port 22):
 #   ansible_host: <your-vps-public-ip>
@@ -11,7 +12,7 @@ all:
     vps:
       ansible_host: <your-vps-public-ip>
       ansible_user: yumx
-      # Ubuntu 25.10+ / 26.04 uses sudo-rs, which breaks Ansible's -K prompt.
-      # Remove this line if your VPS runs Ubuntu 24.04 LTS without sudo.ws.
+      # Ubuntu 25.10+/26.04 uses sudo-rs. It breaks Ansible's -K prompt.
+      # Keep this line on those releases. Delete it on Ubuntu 24.04 LTS.
       ansible_become_exe: sudo.ws
       ansible_python_interpreter: /usr/bin/python3

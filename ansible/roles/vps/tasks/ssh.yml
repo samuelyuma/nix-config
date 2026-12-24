@@ -1,0 +1,25 @@
+---
+- name: Remove legacy 99-hardening.conf drop-in
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d/99-hardening.conf
+    state: absent
+  notify: Restart ssh service
+
+- name: Harden sshd configuration
+  ansible.builtin.copy:
+    src: 00-hardening.conf
+    dest: /etc/ssh/sshd_config.d/00-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart ssh service
+
+- name: Validate sshd config
+  ansible.builtin.command: sshd -t
+  changed_when: false
+
+- name: Remove fail2ban package to save RAM when public SSH is closed
+  ansible.builtin.apt:
+    name: fail2ban
+    state: absent
+    purge: true

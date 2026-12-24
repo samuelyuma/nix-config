@@ -1,0 +1,30 @@
+---
+- name: Ensure sudo group exists
+  ansible.builtin.group:
+    name: sudo
+    state: present
+
+- name: Ensure user exists for {{ vps_user }}
+  ansible.builtin.user:
+    name: "{{ vps_user }}"
+    shell: /usr/bin/zsh
+    groups: sudo
+    append: true
+    create_home: true
+    state: present
+
+- name: Enable systemd linger for {{ vps_user }}
+  ansible.builtin.command: "loginctl enable-linger {{ vps_user }}"
+  args:
+    creates: "/var/lib/systemd/linger/{{ vps_user }}"
+
+- name: Remove passwordless sudo drop-in for {{ vps_user }}
+  ansible.builtin.file:
+    path: "/etc/sudoers.d/90-{{ vps_user }}"
+    state: absent
+
+- name: Install SSH public key for {{ vps_user }}
+  ansible.posix.authorized_key:
+    user: "{{ vps_user }}"
+    key: "{{ lookup('ansible.builtin.file', ssh_public_key_file) }}"
+    state: present

@@ -1,0 +1,83 @@
+---
+- name: Create /etc/apt/keyrings directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download Tailscale apt GPG key
+  ansible.builtin.get_url:
+    url: "https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_distribution_release }}.noarmor.gpg"
+    dest: /etc/apt/keyrings/tailscale.gpg
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Add Tailscale apt repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/tailscale.list
+    content: >-
+      deb [signed-by=/etc/apt/keyrings/tailscale.gpg]
+      https://pkgs.tailscale.com/stable/ubuntu {{ ansible_distribution_release }} main
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install Tailscale package
+  ansible.builtin.apt:
+    update_cache: true
+    name: tailscale
+    state: present
+
+- name: Ensure tailscaled is enabled and running
+  ansible.builtin.service:
+    name: tailscaled
+    enabled: true
+    state: started
+
+- name: Check Tailscale IPv4 status
+  ansible.builtin.command: tailscale ip -4
+  register: tailscale_ip
+  changed_when: false
+  failed_when: false
+
+- name: Bring up Tailscale SSH with auth key
+  ansible.builtin.command: "tailscale up --ssh --authkey={{ tailscale_auth_key }}"
+  when:
+    - tailscale_ip.rc != 0
+    - tailscale_auth_key | length > 0
+  changed_when: true
+  no_log: true
+
+- name: Re-check Tailscale IPv4 status
+  ansible.builtin.command: tailscale ip -4
+  register: tailscale_ip_after
+  changed_when: false
+  failed_when: false
+
+- name: Require Tailscale to be connected before closing public port 22
+  ansible.builtin.fail:
+    msg: >-
+      Tailscale is not connected yet. Run `sudo tailscale up --ssh` on the VPS
+      (or re-run Ansible with `-e tailscale_auth_key=tskey-auth-...`) so UFW
+      does not lock you out when closing public port 22.
+  when: tailscale_ip_after.rc != 0
+
+- name: Allow traffic on tailscale0 interface
+  community.general.ufw:
+    rule: allow
+    interface: tailscale0
+    direction: in
+
+- name: Set default UFW outgoing policy
+  community.general.ufw:
+    default: allow
+    direction: outgoing
+
+- name: Enable UFW and deny public incoming traffic
+  community.general.ufw:
+    state: enabled
+    default: deny
+    direction: incoming

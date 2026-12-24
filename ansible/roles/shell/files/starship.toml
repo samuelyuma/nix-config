@@ -1,0 +1,37 @@
+# Generated from modules/shared/shell/default.nix. Do not edit directly.
+add_newline = true
+format = "$hostname$directory$git_branch$git_status$nodejs$python$bun$golang$fill$time$line_break$character"
+
+[bun]
+style = "yellow"
+symbol = " "
+
+[character]
+error_symbol = "[>](bold red)"
+success_symbol = "[>](bold yellow)"
+
+[fill]
+symbol = " "
+
+[golang]
+style = "cyan"
+symbol = " "
+
+[hostname]
+format = '\[$hostname\]($style) '
+ssh_only = false
+style = "bold yellow"
+
+[nodejs]
+style = "green"
+symbol = " "
+
+[python]
+style = "blue"
+symbol = " "
+
+[time]
+disabled = false
+format = "[$time]($style)"
+style = "cyan"
+time_format = "%H:%M:%S"
