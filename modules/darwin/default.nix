@@ -5,7 +5,6 @@
 
   environment.systemPackages = [
     pkgs.ego-lite
-    pkgs.rex
   ];
 
   fonts.packages = [ pkgs.nerd-fonts.geist-mono ];

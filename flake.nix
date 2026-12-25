@@ -122,7 +122,7 @@
         }
         // lib.optionalAttrs (host.profile == "darwin") {
           inherit activate;
-          inherit (pkgs) ego-lite leaf rex;
+          inherit (pkgs) ego-lite;
         }
         // lib.optionalAttrs (host.profile == "linux") {
           home-manager = home-manager.packages.${system}.home-manager;

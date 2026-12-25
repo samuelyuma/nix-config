@@ -19,7 +19,6 @@ in
   imports = lib.optionals isDarwin [
     ./discord-presence.nix
     ./herdr-powertools.nix
-    ./rex.nix
   ];
 
   programs.herdr = {

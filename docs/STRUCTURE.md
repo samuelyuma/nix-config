@@ -116,21 +116,19 @@ nix-config/
 │       │   └── linux.nix
 │       ├── terminal/
 │       │   ├── default.nix
-│       │   └── rex.nix
+│       │   ├── discord-presence.mjs
+│       │   ├── discord-presence.nix
+│       │   └── herdr-powertools.nix
 │       └── vcs/
 │           └── default.nix
 ├── pkgs/
 │   ├── default.nix
 │   ├── ego-lite/
 │   │   └── default.nix
-│   ├── leaf/
-│   │   └── default.nix
 │   ├── nxc/
 │   │   ├── default.nix
 │   │   └── nxc.sh
-│   ├── opencode/
-│   │   └── default.nix
-│   └── rex/
+│   └── opencode/
 │       └── default.nix
 ├── secrets/
 │   └── secrets.yaml
@@ -174,7 +172,7 @@ the skills to install.
 | `modules/home/packages/` | `common.nix`, `workstation.nix`, `darwin.nix`, `linux.nix`, `default.nix` | User packages partitioned by host role and operating system. |
 | `modules/home/security/` | `default.nix` | sops-nix and age key configuration. |
 | `modules/home/shell/` | `default.nix`, `darwin.nix`, `linux.nix` | Home Manager shell setup plus platform-specific zsh settings. |
-| `modules/home/terminal/` | `default.nix`, `discord-presence.nix`, `discord-presence.mjs`, `herdr-powertools.nix`, `rex.nix` | Herdr terminal setup, Discord Rich Presence daemon, Power Tools layout sync, and Rex configuration. |
+| `modules/home/terminal/` | `default.nix`, `discord-presence.nix`, `discord-presence.mjs`, `herdr-powertools.nix` | Herdr terminal setup, Discord Rich Presence daemon, and Power Tools layout sync. |
 | `modules/home/vcs/` | `default.nix` | Git settings and credential helper. |
 | `pkgs/` | `default.nix` overlay and custom derivations | Packages added to `pkgs` via the flake overlay. |
 | `secrets/` | `secrets.yaml` | sops-encrypted secrets; never commit plaintext. |
@@ -208,16 +206,15 @@ the skills to install.
 | `modules/home/packages/default.nix` | Role- and platform-aware package loader. |
 | `modules/home/packages/common.nix` | Packages common to both macOS and Linux. |
 | `modules/home/packages/workstation.nix` | Cross-platform developer toolchains (`role == "workstation"`) and `DOTNET_ROOT`. |
-| `modules/home/packages/darwin.nix` | Packages specific to macOS (`mactop`, `mole-cleaner`, `leaf`). |
+| `modules/home/packages/darwin.nix` | Packages specific to macOS (`cloudflared`, `mactop`, `mole-cleaner`). |
 | `modules/home/packages/linux.nix` | Packages specific to Linux (`bottom`). |
 | `modules/home/security/default.nix` | sops-nix, age key, and related packages. |
 | `modules/home/shell/default.nix` | Home Manager zsh, Starship, Atuin, direnv, fzf, zoxide, shared POSIX paths, and aliases. |
 | `modules/home/shell/darwin.nix` | macOS-specific zsh settings and Homebrew paths. |
 | `modules/home/shell/linux.nix` | Linux-specific zsh paths and Starship prompt overrides. |
-| `modules/home/terminal/default.nix` | Enables `herdr-core` (`hc`) on both hosts; enables Herdr and agent integrations on Linux; enables Herdr Desktop (with mutable settings) and Rex on macOS. |
+| `modules/home/terminal/default.nix` | Enables `herdr-core` (`hc`) on both hosts; enables Herdr and agent integrations on Linux; enables Herdr Desktop (with mutable settings) on macOS. |
 | `modules/home/terminal/discord-presence.nix` | Runs a macOS `launchd` background agent (`discord-presence.mjs`) that sends Herdr Desktop and `hc` agent status to Discord IPC. |
 | `modules/home/terminal/herdr-powertools.nix` | Copies the pinned `herdr-powertools` layout and mods (excluding `spotify-mini`) into `~/.config/herdr-app` and merges missing key bindings on macOS. |
-| `modules/home/terminal/rex.nix` | Registers the Leaf plugin with Rex and keeps its Leaf path stable. |
 | `modules/home/vcs/default.nix` | Git settings and the sops-backed credential helper. |
 
 ## How Modules Are Wired

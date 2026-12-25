@@ -59,7 +59,7 @@ nix-config/
 │       ├── packages/    # common, workstation, macOS, and Linux user packages
 │       ├── security/    # sops and age setup
 │       ├── shell/       # zsh, starship, direnv, and CLI tools
-│       ├── terminal/    # Herdr and Rex configuration (macOS)
+│       ├── terminal/    # Herdr configuration (macOS and Linux)
 │       └── vcs/         # Git and credentials
 ├── pkgs/                # custom packages (nxc, OpenCode, ...)
 ├── secrets/             # sops-encrypted secrets
@@ -284,13 +284,6 @@ generation there instead of the nix-darwin system.
   remains the version owner.
 - The Ego Lite app is pinned in `pkgs/ego-lite/default.nix`. Update the version,
   DMG URL, and hash together, then activate instead of using its updater.
-- The Rex app is pinned in `pkgs/rex/default.nix`. Update the version, DMG URL,
-  and hash together, then activate instead of using its updater. The app is
-  unfree, so the host allows its license by name.
-- The Leaf CLI is pinned in `pkgs/leaf/default.nix`. Update the version and
-  tarball hash together, then activate instead of using `leaf upgrade`.
-- Home Manager registers Leaf with Rex during activation, so Leaf actions
-  appear in Rex's command palette.
 
 ### Removing a Homebrew Cask
 

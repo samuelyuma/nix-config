@@ -9,8 +9,5 @@
     cloudflared
     mactop
     mole-cleaner
-
-    # Terminal document reader and Rex plugin
-    leaf
   ];
 }

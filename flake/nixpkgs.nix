@@ -2,7 +2,6 @@
 let
   allowUnfreeNames = [
     "antigravity-cli"
-    "rex"
   ];
 
   allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) allowUnfreeNames;
