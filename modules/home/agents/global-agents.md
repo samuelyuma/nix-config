@@ -53,6 +53,12 @@ Follow these rules in every reply so responses stay clear and consistent.
 - In Nix repos, check package and option names with the `nixos` MCP.
 - Bound large command output. If a filtered result hides what you need, run the raw command.
 
+## Browser
+
+- Use `terminal-browser` when I need to see the page or work on it with you.
+- Use `agent-browser` for headless, CI, and scripted tasks.
+- Stay with one tool for the whole task.
+
 ## Safety
 
 - Never read, print, or commit secrets: `.env` files, keys, tokens, or decrypted sops files.
