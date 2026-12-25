@@ -36,6 +36,38 @@
         "type": "github"
       }
     },
+    "asd-ste100-indonesian-skill": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793425534,
+        "narHash": "sha256-oFA+yr50OfRaZTuTgrihd1MG9KEjETT/4hia8n2KrwU=",
+        "owner": "jshsinaga",
+        "repo": "asd-ste100-indonesian-skill",
+        "rev": "2f7467be23b38437def4fc8309ede584ebf13ec5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jshsinaga",
+        "repo": "asd-ste100-indonesian-skill",
+        "type": "github"
+      }
+    },
+    "asd-ste100-skill": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797733877,
+        "narHash": "sha256-CkYeBhuVqRthFpuq2F1SxbCdIyYJYcJNm4eCi0nw69Y=",
+        "owner": "danyuchn",
+        "repo": "asd-ste100-skill",
+        "rev": "d0840dcf1696a499e86b80a1f49af674b53f419c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "danyuchn",
+        "repo": "asd-ste100-skill",
+        "type": "github"
+      }
+    },
     "ego-lite": {
       "flake": false,
       "locked": {
@@ -206,6 +238,8 @@
       "inputs": {
         "agent-skills-nix": "agent-skills-nix",
         "anthropic-skills": "anthropic-skills",
+        "asd-ste100-indonesian-skill": "asd-ste100-indonesian-skill",
+        "asd-ste100-skill": "asd-ste100-skill",
         "ego-lite": "ego-lite",
         "git-hooks": "git-hooks",
         "home-manager": "home-manager",

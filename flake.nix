@@ -38,6 +38,14 @@
       url = "github:cloudflare/security-audit-skill";
       flake = false;
     };
+    asd-ste100-skill = {
+      url = "github:danyuchn/asd-ste100-skill";
+      flake = false;
+    };
+    asd-ste100-indonesian-skill = {
+      url = "github:jshsinaga/asd-ste100-indonesian-skill";
+      flake = false;
+    };
   };
 
   outputs =
