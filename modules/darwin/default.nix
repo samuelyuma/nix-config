@@ -23,7 +23,6 @@
     taps = [ "yetanotherbrowser/tap" ];
 
     casks = [
-      "athas"
       "dbx"
       "discord"
       "dockdoor"
