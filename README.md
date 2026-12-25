@@ -248,11 +248,11 @@ generation there instead of the nix-darwin system.
 ## Agent Skills
 
 - Skills are selected in [skills.nix](modules/home/agents/skills.nix) and
-  installed into `~/.codex/skills`, `~/.config/opencode/skills`,
-  `~/.gemini/config/skills`, and `~/.pi/agent/skills` during activation.
+  installed into `~/.codex/skills`, `~/.config/opencode/skills`, and
+  `~/.gemini/config/skills` during activation.
 - Global instructions are rendered for OpenCode (`~/.config/opencode/AGENTS.md`),
-  Codex (`~/.codex/AGENTS.md`), Antigravity
-  (`~/.gemini/config/AGENTS.md`), and Pi (`~/.pi/agent/AGENTS.md`).
+  Codex (`~/.codex/AGENTS.md`), and Antigravity
+  (`~/.gemini/config/AGENTS.md`).
 - Skill sources and selections are listed in `skills.nix`.
 - The `ego-browser` skill comes from the pinned `ego-lite` input. Its macOS
   app and CLI are packaged in `pkgs/ego-lite/default.nix`.
@@ -365,11 +365,11 @@ First-time setup:
 ### MCP Configuration
 
 - Shared agent paths, MCP secrets, and MCP server definitions for Codex,
-  OpenCode, Antigravity, and Pi live in `modules/shared/agents.nix`.
+  OpenCode, and Antigravity live in `modules/shared/agents.nix`.
 - On macOS, `modules/darwin/mcp.nix` renders them during system activation
   (including `/etc/codex/config.toml`). On Linux, `modules/home/agents/mcp.nix`
-  renders user-level configs (`~/.codex/config.toml`, OpenCode, Antigravity,
-  Pi).
+  renders user-level configs (`~/.codex/config.toml`, OpenCode, and
+  Antigravity).
 - sops-nix renders their configuration files during activation with
   ownership and permissions restricted to the configured user.
 - Codex reads MCP defaults from `/etc/codex/config.toml`; `~/.codex/config.toml`

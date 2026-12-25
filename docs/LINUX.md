@@ -329,7 +329,7 @@ Complete these on the VPS after `exec zsh -l`:
    ```
 
    `modules/home/vcs/default.nix` already configures your Git identity and the
-   sops-backed GitHub credential helper. Check `opencode` and `pi`
+   sops-backed GitHub credential helper. Check `opencode`
    providers/keys if your workflow uses them.
 
 3. **Verify terminal, Docker, and agentic tools**:
@@ -342,7 +342,6 @@ Complete these on the VPS after `exec zsh -l`:
    agy --version
    opencode --version
    codex --version
-   pi --version
    agent-browser --version
    ```
 
@@ -360,17 +359,14 @@ on both hosts.
 | OpenCode skills | `~/.config/opencode/skills` |
 | Codex skills | `~/.codex/skills` |
 | Antigravity skills | `~/.gemini/config/skills` |
-| Pi skills | `~/.pi/agent/skills` |
 | OpenCode instructions | `~/.config/opencode/AGENTS.md` |
 | Codex instructions | `~/.codex/AGENTS.md` |
 | Antigravity instructions | `~/.gemini/config/AGENTS.md` |
-| Pi instructions | `~/.pi/agent/AGENTS.md` |
 | OpenCode MCP | `~/.config/opencode/opencode.jsonc` |
 | Codex MCP | `~/.codex/config.toml` |
 | Antigravity MCP | `~/.gemini/config/mcp_config.json` |
-| Pi MCP | `~/.pi/agent/mcp.json` |
 
-The four MCP files are sops templates. They only decrypt after the VPS age key
+The three MCP files are sops templates. They only decrypt after the VPS age key
 is added to `.sops.yaml` and `sops updatekeys` has run on the Mac.
 
 `agent-browser` is a CLI, not an MCP server.

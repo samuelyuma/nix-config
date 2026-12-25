@@ -7,6 +7,5 @@ in
   home.file = {
     ${paths.codex.instructions}.source = ./global-agents.md;
     ${paths.antigravity.instructions}.source = ./global-agents.md;
-    ${paths.pi.instructions}.source = ./global-agents.md;
   };
 }

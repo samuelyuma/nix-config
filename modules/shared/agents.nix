@@ -16,11 +16,6 @@
       skills = ".gemini/config/skills";
       mcp = ".gemini/config/mcp_config.json";
     };
-    pi = {
-      configDir = ".pi/agent";
-      instructions = ".pi/agent/AGENTS.md";
-      mcp = ".pi/agent/mcp.json";
-    };
   };
 
   secrets = {
@@ -91,17 +86,6 @@
         };
       };
 
-      piServers = mapServers {
-        remote = server: {
-          inherit (server) url;
-          headers = server.headers or { };
-        };
-        local = server: {
-          inherit (server) command;
-          args = server.args or [ ];
-        };
-      };
-
       codexConfig = {
         approval_policy = "never";
         model = "gpt-6.2-sol";
@@ -125,11 +109,6 @@
         "$schema" = "https://opencode.ai/config.json";
         plugins = [ ];
         mcp.servers = opencodeServers;
-      };
-
-      piConfig = {
-        "$schema" = "https://pi.dev/schemas/mcp.schema.json";
-        mcpServers = piServers;
       };
     in
     {
@@ -158,11 +137,6 @@
             path = "${homeDirectory}/${agentPaths.antigravity.mcp}";
             mode = "0400";
             content = builtins.toJSON antigravityConfig;
-          };
-          "pi-mcp.json" = {
-            path = "${homeDirectory}/${agentPaths.pi.mcp}";
-            mode = "0400";
-            content = builtins.toJSON piConfig;
           };
         };
     };

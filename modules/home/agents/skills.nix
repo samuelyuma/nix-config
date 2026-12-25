@@ -16,7 +16,6 @@ in
     targets = {
       opencode.enable = true;
       codex.enable = true;
-      pi.enable = true;
       antigravity = {
         enable = true;
         dest = "$HOME/${paths.antigravity.skills}";

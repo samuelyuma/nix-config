@@ -180,16 +180,16 @@ the skills to install.
 | Module | Responsibility |
 | --- | --- |
 | `modules/darwin/default.nix` | macOS host configuration, Homebrew casks, and fonts. |
-| `modules/darwin/mcp.nix` | System-level MCP rendering on macOS (`/etc/codex/config.toml`, OpenCode, Antigravity, Pi). |
+| `modules/darwin/mcp.nix` | System-level MCP rendering on macOS (`/etc/codex/config.toml`, OpenCode, Antigravity). |
 | `modules/shared/agents.nix` | Shared agent directory paths, MCP secret names, and MCP template builders. |
 | `modules/shared/shell/default.nix` | Shared Starship settings and portable zsh values used by Home Manager and the Ansible bundle. |
 | `modules/shared/shell/bundle.nix` | Flake package that renders `zshrc` and `starship.toml` for shell-only hosts. |
 | `modules/home/default.nix` | Imports every Home Manager domain. |
 | `modules/home/nxc.nix` | Builds and installs `nxc` parameterized for the current host. |
 | `modules/home/agents/default.nix` | Imports OpenCode, instructions, skill configuration, and Linux MCP rendering. |
-| `modules/home/agents/mcp.nix` | User-level MCP rendering on Linux (`~/.codex/config.toml`, OpenCode, Antigravity, Pi). |
+| `modules/home/agents/mcp.nix` | User-level MCP rendering on Linux (`~/.codex/config.toml`, OpenCode, Antigravity). |
 | `modules/home/agents/opencode.nix` | OpenCode CLI configuration. |
-| `modules/home/agents/instructions.nix` | Renders global `AGENTS.md` files for OpenCode, Codex, Antigravity, and Pi. |
+| `modules/home/agents/instructions.nix` | Renders global `AGENTS.md` files for OpenCode, Codex, and Antigravity. |
 | `modules/home/agents/skills.nix` | Skill sources and agent targets. |
 | `modules/home/editor/default.nix` | Nixvim core configuration and keymaps. |
 | `modules/home/editor/theme.nix` | Single source of nixvim palette and highlight overrides. |

@@ -29,7 +29,6 @@
     lazygit
     lazysql
     opencode
-    pi-coding-agent
 
     # Development utilities
     agent-browser
