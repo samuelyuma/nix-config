@@ -144,10 +144,8 @@ nix-config/
 └── README.md
 ```
 
-Personal skills live in [agent-skills](https://github.com/samuelyuma/agent-skills).
-The `personal-skills` flake input pins that repository, and
-`modules/home/agents/skills.nix` enables every skill under its `skills/`
-directory automatically.
+Skill sources live in `flake.nix`, and `modules/home/agents/skills.nix` selects
+the skills to install.
 
 ## Directory Guide
 
@@ -252,8 +250,7 @@ values from `modules/shared/shell/default.nix`.
 | Add a custom package | Create it under `pkgs/<name>/` and expose it in `pkgs/default.nix`. |
 | Change allowed unfree packages | `flake/nixpkgs.nix` |
 | Change agent paths, MCP servers, or MCP secrets | `modules/shared/agents.nix` |
-| Add an agent skill source | `modules/home/agents/skills.nix` |
-| Add a personal skill | Add it to [agent-skills](https://github.com/samuelyuma/agent-skills) and run `nxc sync-skills` (every skill under `skills/` is enabled automatically). |
+| Add an agent skill source | `flake.nix` and `modules/home/agents/skills.nix` |
 | Add a secret | Follow the sops workflow, then reference `config.sops.placeholder."<section>/<key>"`. |
 | Change host values or add a host | `flake/hosts.nix` |
 | Change Linux host settings | `hosts/linux/default.nix` |

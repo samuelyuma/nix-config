@@ -8,9 +8,6 @@
 
   targets.genericLinux.enable = true;
 
-  # The VPS applies committed flake.lock state from Mac; avoid dirtying flake.lock on apply.
-  home.sessionVariables.NXC_SYNC_SKILLS = "0";
-
   programs.nh = {
     enable = true;
     clean = {

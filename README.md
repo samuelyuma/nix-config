@@ -185,7 +185,6 @@ elsewhere, it uses `~/nix-config` by default. Set `NXC_REPO` to override either.
 | `nxc fmt` | Format the repository. |
 | `nxc outdated` | Preview package changes from updating `nixpkgs`. |
 | `nxc update` | Update all flake inputs. |
-| `nxc sync-skills` | Update the personal agent-skills input. |
 | `nxc sync-shell-bundle` | Regenerate Ansible shell files from `modules/shared/shell`. |
 | `nxc search ripgrep` | Search nixpkgs packages. |
 | `nxc options fonts` | Search NixOS, Home Manager, and nix-darwin options. |
@@ -199,9 +198,7 @@ elsewhere, it uses `~/nix-config` by default. Set `NXC_REPO` to override either.
 
 Details:
 
-- `nxc apply` updates the `personal-skills` input first, then uses
-  `nix run .#activate` on the Mac and `nh home switch` on Linux. Set
-  `NXC_SYNC_SKILLS=0` to apply the pinned revision instead.
+- `nxc apply` uses `nix run .#activate` on the Mac and `nh home switch` on Linux.
 - `nxc build` uses `nh` internally (`-o result` on macOS, temporary directory
   on Linux so no `result` GC root is left behind); `nh` is not installed
   separately on macOS.
@@ -256,14 +253,7 @@ generation there instead of the nix-darwin system.
 - Global instructions are rendered for OpenCode (`~/.config/opencode/AGENTS.md`),
   Codex (`~/.codex/AGENTS.md`), Antigravity
   (`~/.gemini/config/AGENTS.md`), and Pi (`~/.pi/agent/AGENTS.md`).
-- Personal skills are maintained in
-  [agent-skills](https://github.com/samuelyuma/agent-skills). Every skill under
-  its `skills/` directory is enabled, so new skills are installed without
-  editing `skills.nix`.
-- The `personal-skills` flake input pins their published revision in
-  `flake.lock`. `nxc apply` updates that input first, and `nxc sync-skills`
-  updates it without applying. Set `NXC_SYNC_SKILLS=0` to skip the update.
-- Other skill sources and selections are listed in `skills.nix`.
+- Skill sources and selections are listed in `skills.nix`.
 - The `ego-browser` skill comes from the pinned `ego-lite` input. Its macOS
   app and CLI are packaged in `pkgs/ego-lite/default.nix`.
 - Repository maintenance skills live in `.agents/skills/`.
@@ -288,8 +278,7 @@ generation there instead of the nix-darwin system.
 - If `nxc` is not installed yet, use `nix flake update nixpkgs` and
   `nix run .#activate` instead.
 - The agent-browser CLI, MCP servers, and shell plugins come from the locked
-  nixpkgs input. The agent-browser skill comes from its pinned upstream
-  repository.
+  nixpkgs input.
 - The OpenCode CLI is pinned in `pkgs/opencode/default.nix`. Update its version
   and archive hash together, then activate. Its self-updater is disabled so Nix
   remains the version owner.

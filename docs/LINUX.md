@@ -372,7 +372,7 @@ on both hosts.
 The four MCP files are sops templates. They only decrypt after the VPS age key
 is added to `.sops.yaml` and `sops updatekeys` has run on the Mac.
 
-`agent-browser` is a CLI plus skill, not an MCP server.
+`agent-browser` is a CLI, not an MCP server.
 
 ### Resource Limits
 
@@ -417,9 +417,7 @@ nxc apply
 - `nxc check` formats, lints, evaluates the flake, and builds the Home Manager
   activation package. It also runs the `shell-bundle-check` that keeps the
   Ansible shell files in sync.
-- `nxc apply` runs `nh home switch` for `linux`. On the VPS, `NXC_SYNC_SKILLS=0`
-  is set in `hosts/linux/default.nix` so `nxc apply` applies the committed
-  `flake.lock` state from your Mac without dirtying `flake.lock` on the VPS.
+- `nxc apply` runs `nh home switch` for `linux`.
 - `nh clean` runs weekly (`--keep-since 7d --keep 3`), and `/etc/nix/nix.custom.conf`
   triggers daemon GC when free disk drops below `5G`.
 - Re-run `agent-browser install` after a major agent-browser update if Chrome

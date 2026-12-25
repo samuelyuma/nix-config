@@ -12,7 +12,6 @@ Commands:
   fmt [args...]      Format the repository
   outdated [input...] Preview package changes (defaults to nixpkgs)
   update [input...]  Update flake inputs (all inputs when omitted)
-  sync-skills        Update the personal agent-skills input
   sync-shell-bundle  Regenerate Ansible shell files from modules/shared/shell
   search <query...>  Search nixpkgs packages
   options <query...> Search NixOS, Home Manager, and nix-darwin options
@@ -24,7 +23,6 @@ Commands:
 
 Environment:
   NXC_REPO           Override repository discovery (current directory, then default)
-  NXC_SYNC_SKILLS    Set to 0 to skip syncing personal skills on apply
   VISUAL, EDITOR     Editor used by `nxc edit` (default: nvim)
 EOF
 }
@@ -67,15 +65,6 @@ warn_untracked() {
   fi
 }
 
-sync_personal_skills() {
-  if [ "${NXC_SYNC_SKILLS:-1}" = "0" ]; then
-    return 0
-  fi
-  if ! nix flake update personal-skills; then
-    printf 'warning: could not update personal skills; using the pinned revision\n' >&2
-  fi
-}
-
 host_build_target() {
   if [ "$is_linux" -eq 1 ]; then
     printf '.#homeConfigurations.%s.activationPackage\n' "$host_name"
@@ -86,7 +75,6 @@ host_build_target() {
 
 cmd_apply() {
   warn_untracked
-  sync_personal_skills
   if [ "$is_linux" -eq 1 ]; then
     exec nh home switch "$repo" -c "$host_name"
   fi
@@ -286,10 +274,6 @@ case "$command" in
       exec nix flake update
     fi
     exec nix flake update "$@"
-    ;;
-  sync-skills)
-    cd "$repo" || exit 1
-    exec nix flake update personal-skills
     ;;
   sync-shell-bundle)
     cd "$repo" || exit 1

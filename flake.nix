@@ -26,40 +26,16 @@
     };
 
     # Skill sources (consumed by modules/home/agents/skills.nix)
-    personal-skills = {
-      url = "git+https://github.com/samuelyuma/agent-skills";
-      flake = false;
-    };
-    agent-browser = {
-      url = "github:vercel-labs/agent-browser";
-      flake = false;
-    };
     ego-lite = {
       url = "github:citrolabs/ego-lite";
-      flake = false;
-    };
-    grill = {
-      url = "github:mattpocock/skills";
       flake = false;
     };
     anthropic-skills = {
       url = "github:anthropics/skills";
       flake = false;
     };
-    tactile-design = {
-      url = "github:kosta4a/tactile-design";
-      flake = false;
-    };
-    emil-skills = {
-      url = "github:emilkowalski/skills";
-      flake = false;
-    };
     security-audit-skill = {
       url = "github:cloudflare/security-audit-skill";
-      flake = false;
-    };
-    impeccable = {
-      url = "github:pbakaus/impeccable";
       flake = false;
     };
   };
