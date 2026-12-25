@@ -16,3 +16,8 @@ all:
       # Keep this line on those releases. Delete it on Ubuntu 24.04 LTS.
       ansible_become_exe: sudo.ws
       ansible_python_interpreter: /usr/bin/python3
+  # Optional: opt specific hosts into ExcaliDash (playbooks/excalidash.yml).
+  # children:
+  #   excalidash:
+  #     hosts:
+  #       vps:

@@ -1,0 +1,122 @@
+---
+- name: Verify Docker Compose is installed
+  ansible.builtin.command: docker compose version
+  changed_when: false
+
+- name: Inspect Tailscale status for HTTPS URL
+  ansible.builtin.command: tailscale status --json
+  register: excalidash_tailscale_status
+  changed_when: false
+  when:
+    - excalidash_tailscale_serve
+    - excalidash_frontend_url | length == 0
+
+- name: Require Tailscale MagicDNS name
+  ansible.builtin.assert:
+    that:
+      - (excalidash_tailscale_status.stdout | from_json).Self.DNSName | default('') | length > 0
+    fail_msg: >-
+      Could not read a Tailscale MagicDNS name. Enable MagicDNS and HTTPS
+      Certificates in the Tailscale admin console, or set
+      excalidash_frontend_url explicitly.
+  when:
+    - excalidash_tailscale_serve
+    - excalidash_frontend_url | length == 0
+
+- name: Set effective FRONTEND_URL
+  ansible.builtin.set_fact:
+    excalidash_effective_frontend_url: >-
+      {{
+        excalidash_frontend_url
+        if excalidash_frontend_url | length > 0
+        else (
+          'https://' ~ ((excalidash_tailscale_status.stdout | from_json).Self.DNSName | regex_replace('\.$', ''))
+          if excalidash_tailscale_serve
+          else ''
+        )
+      }}
+
+- name: Create ExcaliDash directory
+  ansible.builtin.file:
+    path: "{{ excalidash_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Check whether .env already exists
+  ansible.builtin.stat:
+    path: "{{ excalidash_dir }}/.env"
+  register: excalidash_env_file
+
+- name: Generate random JWT and CSRF secrets
+  ansible.builtin.shell: |
+    set -eu
+    umask 077
+    printf 'JWT_SECRET=%s\nCSRF_SECRET=%s\n' \
+      "$(openssl rand -hex 32)" \
+      "$(openssl rand -hex 32)" > "{{ excalidash_dir }}/.env"
+  args:
+    executable: /bin/sh
+    creates: "{{ excalidash_dir }}/.env"
+  no_log: true
+  when: not excalidash_env_file.stat.exists
+
+- name: Ensure .env permissions
+  ansible.builtin.file:
+    path: "{{ excalidash_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Render docker-compose.yml
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ excalidash_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Pull latest ExcaliDash images
+  ansible.builtin.command: docker compose pull
+  args:
+    chdir: "{{ excalidash_dir }}"
+  register: excalidash_pull
+  changed_when: "'Downloaded' in excalidash_pull.stderr or 'Pulled' in excalidash_pull.stderr or 'Pull complete' in excalidash_pull.stderr"
+  when: excalidash_update | bool
+
+- name: Start ExcaliDash stack
+  ansible.builtin.command: docker compose up -d --remove-orphans
+  args:
+    chdir: "{{ excalidash_dir }}"
+  register: excalidash_up
+  changed_when: >-
+    'Created' in excalidash_up.stderr or
+    'Recreated' in excalidash_up.stderr or
+    'Started' in excalidash_up.stderr or
+    'Removed' in excalidash_up.stderr
+
+- name: Check current Tailscale Serve configuration
+  ansible.builtin.command: tailscale serve status
+  register: excalidash_serve_status
+  changed_when: false
+  failed_when: false
+  when: excalidash_tailscale_serve
+
+- name: Configure Tailscale Serve for ExcaliDash
+  ansible.builtin.command: "tailscale serve --bg {{ excalidash_port }}"
+  register: excalidash_serve_cmd
+  changed_when: true
+  when:
+    - excalidash_tailscale_serve
+    - "'127.0.0.1:' ~ (excalidash_port | string) not in excalidash_serve_status.stdout"
+    - "'localhost:' ~ (excalidash_port | string) not in excalidash_serve_status.stdout"
+
+- name: Show ExcaliDash URL
+  ansible.builtin.debug:
+    msg: >-
+      {{
+        'ExcaliDash is running at ' ~ excalidash_effective_frontend_url
+        if excalidash_tailscale_serve
+        else 'ExcaliDash is running on 127.0.0.1:' ~ (excalidash_port | string) ~ ' (use SSH port forwarding).'
+      }}

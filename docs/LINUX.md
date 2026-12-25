@@ -427,6 +427,52 @@ and tools from your Mac with the Ansible playbook. See
 [Updating Shell-Only Hosts](#updating-shell-only-hosts) for the dotfile,
 Starship, and shared-source steps.
 
+### Optional: ExcaliDash
+
+[ansible/playbooks/excalidash.yml](../ansible/playbooks/excalidash.yml) deploys
+ExcaliDash with Docker Compose and exposes it privately over HTTPS using
+Tailscale Serve. It is separate from
+[ansible/playbooks/linux.yml](../ansible/playbooks/linux.yml), so new VPS hosts
+do not receive it unless you opt them in.
+
+1. Enable **MagicDNS** and **HTTPS Certificates** in the Tailscale admin
+   console (**DNS** tab).
+2. Add the target host to the `excalidash` group in your git-ignored
+   `ansible/inventory.yml`:
+
+   ```yaml
+   all:
+     hosts:
+       vps:
+         ansible_host: <vps-tailscale-name>
+         ansible_user: yumx
+         ansible_become_exe: sudo.ws
+         ansible_python_interpreter: /usr/bin/python3
+     children:
+       excalidash:
+         hosts:
+           vps:
+   ```
+
+3. Run the playbook from `ansible/`:
+
+   ```console
+   cd ansible
+   nix shell nixpkgs#ansible -c ansible-playbook \
+     -i inventory.yml \
+     playbooks/excalidash.yml \
+     -K \
+     --limit vps
+   ```
+
+4. Open the `https://<vps-tailscale-name>.<tailnet>.ts.net` URL printed by
+   Ansible.
+
+The role binds ExcaliDash to `127.0.0.1` (default port `6767`), keeps SQLite
+data in a Docker volume, and generates `JWT_SECRET` and `CSRF_SECRET` once in
+`/opt/excalidash/.env` on the VPS. Pass `-e excalidash_update=true` to pull
+newer images and recreate the containers.
+
 ## Troubleshooting
 
 | Host | Symptom | Check |

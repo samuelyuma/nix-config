@@ -1,0 +1,7 @@
+---
+- name: Deploy ExcaliDash with Docker Compose and Tailscale Serve
+  hosts: excalidash
+  become: true
+
+  roles:
+    - excalidash

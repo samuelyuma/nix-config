@@ -13,9 +13,17 @@ nix-config/
 │   │   └── shell.yml
 │   ├── inventory.example.yml
 │   ├── playbooks/
+│   │   ├── excalidash.yml
 │   │   ├── linux.yml
 │   │   └── shell.yml
 │   ├── roles/
+│   │   ├── excalidash/
+│   │   │   ├── defaults/
+│   │   │   │   └── main.yml
+│   │   │   ├── tasks/
+│   │   │   │   └── main.yml
+│   │   │   └── templates/
+│   │   │       └── docker-compose.yml.j2
 │   │   ├── shell/
 │   │   │   ├── defaults/
 │   │   │   │   └── main.yml
@@ -151,7 +159,7 @@ the skills to install.
 
 | Path | Contents | Purpose |
 | --- | --- | --- |
-| `ansible/` | Ansible config, inventories, `linux` and `shell` playbooks, and `vps` and `shell` roles | Provision the personal VPS and apply shell styling on shell-only hosts. |
+| `ansible/` | Ansible config, inventories, `linux`, `shell`, and opt-in `excalidash` playbooks, and their roles | Provision the personal VPS, deploy optional services, and apply shell styling on shell-only hosts. |
 | `flake.nix` | Inputs, packages, checks, overlay, and host-driven `darwinConfigurations` / `homeConfigurations` | Main evaluation entry point. |
 | `flake.lock` | Locked input revisions | Reproducible builds. |
 | `flake/` | `activate.nix`, `checks.nix`, `devshell.nix`, `git-hooks.nix`, `hosts.nix`, `nixpkgs.nix` | Activation app, checks, development shell, Git hooks, host registry, and shared nixpkgs setup. |
@@ -243,6 +251,7 @@ values from `modules/shared/shell/default.nix`.
 | Update the Ansible shell bundle | Run `nxc sync-shell-bundle` and commit `ansible/roles/shell/files/`. |
 | Change shell-only host packages | `ansible/roles/shell/` and `ansible/playbooks/shell.yml` |
 | Change personal VPS provisioning | `ansible/roles/vps/` (tagged files in `tasks/`) and `ansible/playbooks/linux.yml` |
+| Deploy optional ExcaliDash on a chosen VPS | `ansible/roles/excalidash/` and `ansible/playbooks/excalidash.yml` |
 | Change editor colours | `modules/home/editor/theme.nix` |
 | Add an editor Lua snippet | `modules/home/editor/lua/` and load it with `builtins.readFile` |
 | Add a Home Manager module | Create it under `modules/home/<domain>/` and import it from that domain's `default.nix`. |

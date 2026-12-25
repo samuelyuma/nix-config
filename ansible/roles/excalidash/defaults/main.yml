@@ -1,0 +1,26 @@
+---
+# Directory holding docker-compose.yml and generated .env secrets on the VPS.
+excalidash_dir: /opt/excalidash
+
+# Docker image tag for zimengxiong/excalidash-{backend,frontend}.
+excalidash_tag: latest
+
+# Loopback host port forwarded to frontend container port 8080.
+excalidash_port: 6767
+
+# Auth mode: local, hybrid, or oidc_enforced.
+excalidash_auth_mode: local
+
+# Max upload size in MB.
+excalidash_file_upload_max_mb: 100
+
+# Expose ExcaliDash privately over HTTPS via `tailscale serve`.
+# Set to false if you prefer SSH port forwarding only.
+excalidash_tailscale_serve: true
+
+# Optional explicit public URL. When empty and excalidash_tailscale_serve is
+# true, Ansible detects https://<Self.DNSName> from `tailscale status --json`.
+excalidash_frontend_url: ""
+
+# Set to true (or pass -e excalidash_update=true) to pull newer images.
+excalidash_update: false
