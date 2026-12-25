@@ -174,7 +174,7 @@ the skills to install.
 | `modules/home/packages/` | `common.nix`, `workstation.nix`, `darwin.nix`, `linux.nix`, `default.nix` | User packages partitioned by host role and operating system. |
 | `modules/home/security/` | `default.nix` | sops-nix and age key configuration. |
 | `modules/home/shell/` | `default.nix`, `darwin.nix`, `linux.nix` | Home Manager shell setup plus platform-specific zsh settings. |
-| `modules/home/terminal/` | `default.nix`, `herdr-powertools.nix`, `rex.nix` | Herdr terminal setup, Power Tools layout sync, and Rex configuration. |
+| `modules/home/terminal/` | `default.nix`, `discord-presence.nix`, `discord-presence.mjs`, `herdr-powertools.nix`, `rex.nix` | Herdr terminal setup, Discord Rich Presence daemon, Power Tools layout sync, and Rex configuration. |
 | `modules/home/vcs/` | `default.nix` | Git settings and credential helper. |
 | `pkgs/` | `default.nix` overlay and custom derivations | Packages added to `pkgs` via the flake overlay. |
 | `secrets/` | `secrets.yaml` | sops-encrypted secrets; never commit plaintext. |
@@ -215,6 +215,7 @@ the skills to install.
 | `modules/home/shell/darwin.nix` | macOS-specific zsh settings and Homebrew paths. |
 | `modules/home/shell/linux.nix` | Linux-specific zsh paths and Starship prompt overrides. |
 | `modules/home/terminal/default.nix` | Enables `herdr-core` (`hc`) on both hosts; enables Herdr and agent integrations on Linux; enables Herdr Desktop (with mutable settings) and Rex on macOS. |
+| `modules/home/terminal/discord-presence.nix` | Runs a macOS `launchd` background agent (`discord-presence.mjs`) that sends Herdr Desktop and `hc` agent status to Discord IPC. |
 | `modules/home/terminal/herdr-powertools.nix` | Copies the pinned `herdr-powertools` layout and mods (excluding `spotify-mini`) into `~/.config/herdr-app` and merges missing key bindings on macOS. |
 | `modules/home/terminal/rex.nix` | Registers the Leaf plugin with Rex and keeps its Leaf path stable. |
 | `modules/home/vcs/default.nix` | Git settings and the sops-backed credential helper. |
