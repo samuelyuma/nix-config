@@ -393,7 +393,7 @@ When migrating from the previous MCP merger:
 - Remove the block between `# BEGIN nix-config MCP servers` and
   `# END nix-config MCP servers` from `~/.codex/config.toml` once.
 - Remove any separate definitions for the same managed server names (`nixos`,
-  `sequential-thinking`, `context7`, and `stitch`).
+  `context7`, and `stitch`).
 - Remove obsolete `playwright` entries.
 - On macOS, if `~/.codex/config.toml` is still a symlink to
   `/run/secrets/rendered/codex-config.toml`, remove it once. Codex writes
