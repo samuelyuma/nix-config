@@ -23,6 +23,7 @@
     tree
 
     # Terminal and AI tools
+    antigravity-cli
     codex
     lazydocker
     lazygit

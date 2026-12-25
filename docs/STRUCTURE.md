@@ -200,7 +200,7 @@ the skills to install.
 | `modules/home/packages/default.nix` | Role- and platform-aware package loader. |
 | `modules/home/packages/common.nix` | Packages common to both macOS and Linux. |
 | `modules/home/packages/workstation.nix` | Cross-platform developer toolchains (`role == "workstation"`) and `DOTNET_ROOT`. |
-| `modules/home/packages/darwin.nix` | Packages specific to macOS (`antigravity-cli`, `mactop`, `mole-cleaner`, `leaf`). |
+| `modules/home/packages/darwin.nix` | Packages specific to macOS (`mactop`, `mole-cleaner`, `leaf`). |
 | `modules/home/packages/linux.nix` | Packages specific to Linux (`bottom`). |
 | `modules/home/security/default.nix` | sops-nix, age key, and related packages. |
 | `modules/home/shell/default.nix` | Home Manager zsh, Starship, Atuin, direnv, fzf, zoxide, shared POSIX paths, and aliases. |

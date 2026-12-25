@@ -339,6 +339,7 @@ Complete these on the VPS after `exec zsh -l`:
    docker run --rm hello-world
    docker compose version
    docker buildx version
+   agy --version
    opencode --version
    codex --version
    pi --version
