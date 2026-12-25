@@ -46,6 +46,10 @@
       url = "github:jshsinaga/asd-ste100-indonesian-skill";
       flake = false;
     };
+    herdr-powertools = {
+      url = "github:stefanoginella/herdr-powertools";
+      flake = false;
+    };
   };
 
   outputs =

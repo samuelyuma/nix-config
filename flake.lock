@@ -142,6 +142,22 @@
         "type": "github"
       }
     },
+    "herdr-powertools": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798155494,
+        "narHash": "sha256-PYwr9rgki/hu7YVKR7ni933u3OL9ppK2w22L9aOHwa0=",
+        "owner": "stefanoginella",
+        "repo": "herdr-powertools",
+        "rev": "6ab018404c09223374df8333d51dea202d04d854",
+        "type": "github"
+      },
+      "original": {
+        "owner": "stefanoginella",
+        "repo": "herdr-powertools",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -242,6 +258,7 @@
         "asd-ste100-skill": "asd-ste100-skill",
         "ego-lite": "ego-lite",
         "git-hooks": "git-hooks",
+        "herdr-powertools": "herdr-powertools",
         "home-manager": "home-manager",
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs",

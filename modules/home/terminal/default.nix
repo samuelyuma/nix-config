@@ -17,6 +17,7 @@ let
 in
 {
   imports = lib.optionals isDarwin [
+    ./herdr-powertools.nix
     ./rex.nix
   ];
 
