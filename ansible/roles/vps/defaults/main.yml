@@ -13,5 +13,10 @@ vm_swappiness: 10
 # for non-interactive Tailscale login. Leave empty to authenticate manually.
 tailscale_auth_key: ""
 
-# Pinned Determinate Nix installer tag.
+# Pinned Determinate Nix installer tag and SHA-256 checksum.
 nix_installer_version: v3.25.0
+nix_installer_sha256: "38aa2df07ba8ef0e3c0e66bfe3b14c201106e161d02ba3c86a005f78830cc34a"
+
+# Pinned APT GPG key SHA-256 checksums.
+docker_apt_key_sha256: "1500c1f56fa9e26b9b8f42452a553675796ade0807cdce11975eb98170b3a570"
+tailscale_apt_key_sha256: "3e03dacf222698c60b8e2f990b809ca1b3e104de127767864284e6c228f1fb39"

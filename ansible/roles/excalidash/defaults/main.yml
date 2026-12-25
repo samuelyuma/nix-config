@@ -3,7 +3,7 @@
 excalidash_dir: /opt/excalidash
 
 # Docker image tag for zimengxiong/excalidash-{backend,frontend}.
-excalidash_tag: latest
+excalidash_tag: "0.8.0"
 
 # Loopback host port forwarded to frontend container port 8080.
 excalidash_port: 6767

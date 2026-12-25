@@ -6,3 +6,9 @@
 .pre-commit-config.yaml
 ansible/inventory.yml
 ansible/shell-inventory.yml
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+keys.txt

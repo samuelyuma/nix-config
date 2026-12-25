@@ -87,10 +87,10 @@
       };
 
       codexConfig = {
-        approval_policy = "never";
+        approval_policy = "on-request";
         model = "gpt-6.2-sol";
         model_reasoning_effort = "medium";
-        sandbox_mode = "danger-full-access";
+        sandbox_mode = "workspace-write";
         service_tier = "default";
         features.hooks = true;
         mcp_servers = codexServers;

@@ -517,9 +517,9 @@ newer images and recreate the containers.
 
 ### Remaining Hardening Options (Full Linux Host)
 
-- **Agent isolation**: `yumx` still belongs to the `docker` group while Codex
-  runs with `approval_policy = "never"` and `danger-full-access`. If you later
-  run agents on untrusted repos, move `opencode`/`codex` to a separate
-  unprivileged user without `docker` group access.
+- **Agent isolation**: `yumx` still belongs to the `docker` group, while Codex
+  uses `approval_policy = "on-request"` and `sandbox_mode = "workspace-write"`.
+  If you later run agents on untrusted repos, move `opencode`/`codex` to a
+  separate unprivileged user without `docker` group access.
 - **GitHub token scope**: Use a fine-grained, repo-scoped, 90-day PAT for
   `github/personal_access_token`.

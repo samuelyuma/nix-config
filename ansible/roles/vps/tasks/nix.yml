@@ -8,13 +8,21 @@
   ansible.builtin.get_url:
     url: "https://install.determinate.systems/nix/tag/{{ nix_installer_version }}"
     dest: /tmp/install-nix.sh
+    checksum: "sha256:{{ nix_installer_sha256 }}"
     mode: "0700"
   when: not nix_bin.stat.exists
 
 - name: Install Determinate Nix
-  ansible.builtin.command: /tmp/install-nix.sh install --no-confirm
-  args:
-    creates: /nix/var/nix/profiles/default/bin/nix
+  block:
+    - name: Run Determinate Nix installer
+      ansible.builtin.command: /tmp/install-nix.sh install --no-confirm
+      args:
+        creates: /nix/var/nix/profiles/default/bin/nix
+  always:
+    - name: Remove temporary Determinate Nix installer script
+      ansible.builtin.file:
+        path: /tmp/install-nix.sh
+        state: absent
   when: not nix_bin.stat.exists
 
 - name: Configure Determinate Nix custom settings for low-disk and low-RAM VPS

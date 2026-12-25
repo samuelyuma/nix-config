@@ -12,6 +12,9 @@ ExecStart=/usr/sbin/iptables -A DOCKER-USER -i lo -j ACCEPT
 ExecStart=/usr/sbin/iptables -A DOCKER-USER -i tailscale0 -j ACCEPT
 ExecStart=/usr/sbin/iptables -A DOCKER-USER -i {{ ansible_default_ipv4.interface }} -m conntrack --ctstate NEW -j DROP
 ExecStart=/usr/sbin/iptables -A DOCKER-USER -j RETURN
+{% if ansible_default_ipv6.interface is defined %}
+ExecStart=/bin/sh -c 'if /usr/sbin/ip6tables -L DOCKER-USER >/dev/null 2>&1; then /usr/sbin/ip6tables -F DOCKER-USER && /usr/sbin/ip6tables -A DOCKER-USER -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT && /usr/sbin/ip6tables -A DOCKER-USER -i lo -j ACCEPT && /usr/sbin/ip6tables -A DOCKER-USER -i tailscale0 -j ACCEPT && /usr/sbin/ip6tables -A DOCKER-USER -i {{ ansible_default_ipv6.interface }} -m conntrack --ctstate NEW -j DROP && /usr/sbin/ip6tables -A DOCKER-USER -j RETURN; fi'
+{% endif %}
 
 [Install]
 WantedBy=multi-user.target

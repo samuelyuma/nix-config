@@ -11,6 +11,7 @@
   ansible.builtin.get_url:
     url: "https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_distribution_release }}.noarmor.gpg"
     dest: /etc/apt/keyrings/tailscale.gpg
+    checksum: "sha256:{{ tailscale_apt_key_sha256 }}"
     owner: root
     group: root
     mode: "0644"
@@ -44,12 +45,28 @@
   failed_when: false
 
 - name: Bring up Tailscale SSH with auth key
-  ansible.builtin.command: "tailscale up --ssh --authkey={{ tailscale_auth_key }}"
+  block:
+    - name: Write temporary Tailscale auth key file
+      ansible.builtin.copy:
+        dest: /run/tailscale-authkey
+        content: "{{ tailscale_auth_key }}\n"
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+
+    - name: Authenticate Tailscale from key file
+      ansible.builtin.command: tailscale up --ssh --authkey=file:/run/tailscale-authkey
+      changed_when: true
+      no_log: true
+  always:
+    - name: Remove temporary Tailscale auth key file
+      ansible.builtin.file:
+        path: /run/tailscale-authkey
+        state: absent
   when:
     - tailscale_ip.rc != 0
     - tailscale_auth_key | length > 0
-  changed_when: true
-  no_log: true
 
 - name: Re-check Tailscale IPv4 status
   ansible.builtin.command: tailscale ip -4
