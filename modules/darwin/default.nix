@@ -30,6 +30,7 @@
       "mos"
       "macs-fan-control"
       "obsidian"
+      "terminal-browser"
       "yetanotherbrowser/tap/yab"
       "zoom"
     ];
