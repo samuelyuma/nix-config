@@ -206,7 +206,7 @@ the skills to install.
 | `modules/home/shell/default.nix` | Home Manager zsh, Starship, Atuin, direnv, fzf, zoxide, shared POSIX paths, and aliases. |
 | `modules/home/shell/darwin.nix` | macOS-specific zsh settings and Homebrew paths. |
 | `modules/home/shell/linux.nix` | Linux-specific zsh paths and Starship prompt overrides. |
-| `modules/home/terminal/default.nix` | Enables Herdr and imports Rex setup. |
+| `modules/home/terminal/default.nix` | Enables Herdr, installs its agent integrations, and enables Herdr Desktop and Rex on macOS. |
 | `modules/home/terminal/rex.nix` | Registers the Leaf plugin with Rex and keeps its Leaf path stable. |
 | `modules/home/vcs/default.nix` | Git settings and the sops-backed credential helper. |
 

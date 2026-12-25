@@ -92,6 +92,7 @@
         model_reasoning_effort = "medium";
         sandbox_mode = "danger-full-access";
         service_tier = "default";
+        features.hooks = true;
         mcp_servers = codexServers;
         agents = {
           enabled = true;

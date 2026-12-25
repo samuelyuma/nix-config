@@ -1,4 +1,4 @@
-{ host, lib, ... }:
+{ host, ... }:
 
 {
   imports = [
@@ -8,10 +8,8 @@
     ./packages
     ./security
     ./shell
-    ./vcs
-  ]
-  ++ lib.optionals (host.profile == "darwin") [
     ./terminal
+    ./vcs
   ];
 
   home = {
